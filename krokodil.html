@@ -10,7 +10,7 @@
 <style>
 /* VOICE: весёлый семейный вечер; крупно и понятно даже дедушке с бабушкой
    IDEA: настольная игра «Крокодил»: круглый стол, за которым сидит вся семья
-   PICTURE: зелёное сукно стола, фишки-игроки по кругу, карточка со словом в центре; жеребьёвка бежит по кругу
+   PICTURE: зелёное сукно стола, рожицы игроков по кругу живут своей жизнью, карточка со словом в центре
    COLOUR and TYPE: солнечно-жёлтый фон, крокодилово-зелёный стол, томатный акцент; Rubik + Nunito
    LAYOUT: шапка с крокодилом, стол слева (на телефоне сверху), справа кнопки ответов и счёт */
 :root{color-scheme:light dark;--bg:light-dark(#ffd43b,#10291f);--ink:light-dark(#1d1a12,#f6eed6);--felt:light-dark(#22925f,#1d6b4c);--rim:light-dark(#145c3c,#0c3324);--card:#fffaf0;--cink:#1d1a12;--acc:light-dark(#e8432a,#ff6a4d);--line:#1d1a12;--soft:light-dark(#ffe58a,#1a4535)}
@@ -23,8 +23,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-
 h1{font:800 clamp(32px,7vw,52px)/1.05 Rubik,system-ui,sans-serif;margin:0}
 .sub{margin:2px 0 0;font-weight:700}
 .stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(16px,3vw,40px);align-items:start;max-width:1240px;margin:0 auto}
-.table{position:relative;aspect-ratio:1;width:100%;max-width:min(560px,calc(100vh - 150px));margin-inline:auto}
-@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.table{max-width:min(100%,52vh);max-width:min(100%,52svh)}}
+.table{position:relative;aspect-ratio:1;width:100%;max-width:min(560px,calc(100vh - 150px));margin-inline:auto;transition:max-width .4s}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.table{max-width:min(100%,52vh);max-width:min(100%,52svh)}.at-start .table{max-width:min(100%,38svh)}}
 .felt{position:absolute;inset:10%;border-radius:50%;background:radial-gradient(circle at 36% 30%,color-mix(in oklab,var(--felt) 75%,#fff),var(--felt) 58%,var(--rim));border:6px solid var(--line);box-shadow:0 10px 0 var(--line)}
 .center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:48%;text-align:center;color:#fffaf0}
 .center p{margin:2px 0}
@@ -32,23 +32,60 @@ h1{font:800 clamp(32px,7vw,52px)/1.05 Rubik,system-ui,sans-serif;margin:0}
 .big{font:800 clamp(38px,11vw,72px)/1 Rubik,sans-serif}
 .big2{font:800 clamp(22px,5.5vw,36px)/1.05 Rubik,sans-serif;overflow-wrap:anywhere}
 .word{display:inline-block;background:var(--card);color:var(--cink);border:3px solid var(--line);border-radius:14px;padding:8px 12px;font:800 clamp(19px,4.6vw,32px)/1.1 Rubik,sans-serif;transform:rotate(-2deg);box-shadow:0 5px 0 var(--line);overflow-wrap:anywhere;margin:6px 0 8px!important}
-.tok{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;width:80px;text-align:center;transition:transform .15s,opacity .3s}
-.disc{width:clamp(42px,11vw,60px);aspect-ratio:1;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:800 clamp(19px,5vw,26px) Rubik,sans-serif;border:3px solid #fffaf0;box-shadow:0 4px 0 var(--line)}
-.nm{font-weight:800;font-size:13px;line-height:1.15;background:var(--card);color:var(--cink);border:2px solid var(--line);border-radius:8px;padding:1px 6px;max-width:80px;overflow-wrap:anywhere}
+.pv{display:block;width:clamp(60px,19vw,104px);aspect-ratio:1;margin:0 auto 4px}
+/* фишки и рожицы */
+.tok{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:2px;width:84px;text-align:center;transition:left .5s ease,top .5s ease,transform .15s,opacity .3s}
+.fx{position:relative;display:block;width:clamp(50px,13vw,68px);aspect-ratio:1}
+.fw{position:relative;display:block;width:100%;height:100%;animation:bob 3.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+.tok.act .fx::before,.tok.hi .fx::before,.tok.win .fx::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:var(--acc)}
+.tok.hi .fx::before{background:#fffaf0}.tok.win .fx::before{background:#ffd43b}
+.tok.me .fx::after{content:"";position:absolute;inset:-7px;border:3px dashed var(--ink);border-radius:50%;pointer-events:none}
+.tok.hi{transform:translate(-50%,-50%) scale(1.2)}
+.nm{font-weight:800;font-size:13px;line-height:1.15;background:var(--card);color:var(--cink);border:2px solid var(--line);border-radius:8px;padding:1px 6px;max-width:84px;overflow-wrap:anywhere}
 .nm i{display:block;font-style:normal;font-weight:700;font-size:11px;white-space:nowrap;color:#6b5f3e}
-.tok.me .disc{outline:3px dashed var(--ink);outline-offset:3px}
 .tok.rdy .nm{background:#c9f2d6}
-.tok.act .disc{background:var(--acc);box-shadow:0 0 0 5px var(--card),0 4px 0 var(--line)}
-.tok.zz{opacity:.45}
-.tok.hi{transform:translate(-50%,-50%) scale(1.22)}
-.tok.hi .disc{box-shadow:0 0 0 6px #fffaf0,0 4px 0 var(--line)}
-.tok.win .disc{animation:pop .5s 3}
-@keyframes pop{50%{transform:scale(1.25)}}
+.face{display:block;width:100%;height:100%;overflow:visible}
+.face .ec,.face .eh,.face .ex,.face .mf,.face .mw,.face .mo,.face .mg,.face .mt,.face .sw,.face .zz,.face .spark,.face .crown{display:none}
+.face .eo{animation:blink 5.2s infinite;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.m-ready .eo,.m-win .eo,.m-proud .eo,.m-oops .eo,.m-sleep .eo{display:none}
+.m-ready .eh,.m-win .eh,.m-proud .eh,.m-oops .ex,.m-sleep .ec{display:inline}
+.m-think .ms,.m-spin .ms,.m-act .ms,.m-win .ms,.m-oops .ms,.m-shrug .ms,.m-sleep .ms{display:none}
+.m-think .mo,.m-spin .mo,.m-act .mg,.m-win .mg,.m-act .mt,.m-oops .mw,.m-shrug .mf,.m-sleep .mf,.lead .crown{display:inline}
+.m-think .pu{animation:look 2.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes look{0%,100%{transform:none}30%{transform:translate(-2.5px,-2px)}65%{transform:translate(2.5px,-2.5px)}}
+.m-spin .eo{animation:none;transform:scale(1.18)}
+.m-oops .sw{display:inline;animation:drip 1.5s ease-in infinite}
+@keyframes drip{0%{transform:translateY(-3px);opacity:0}30%{opacity:1}100%{transform:translateY(7px);opacity:0}}
+.m-sleep .zz{display:inline;animation:zz 2.4s ease-in-out infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
+.m-win .spark{display:inline}
+.m-win .spark path{transform-box:fill-box;transform-origin:center;animation:tw 1s ease-in-out infinite}
+.m-win .spark path:nth-child(2){animation-delay:-.33s}.m-win .spark path:nth-child(3){animation-delay:-.66s}
+@keyframes tw{0%,100%{transform:scale(.4);opacity:.4}50%{transform:scale(1.15);opacity:1}}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.m-ready .fw,.m-proud .fw{animation:hop 1.1s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
+.m-act .fw{animation:wig .55s ease-in-out infinite alternate}
+@keyframes wig{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+.m-win .fw{animation:jump .75s ease-in-out infinite}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-12px) scale(1.08)}}
+.m-oops .fw{animation:shake .4s ease-in-out 2}
+@keyframes shake{25%{transform:translateX(-4px) rotate(-6deg)}75%{transform:translateX(4px) rotate(6deg)}}
+.m-sleep{opacity:.6}.m-sleep .fw{animation:none}
+.m-shrug .fw{animation:none;transform:rotate(-7deg)}
+/* панель справа */
 .side{display:grid;gap:16px}
 .sheet,.panel{display:grid;gap:12px}
-label{font-weight:800;font-size:18px}
+label,.lbl{font-weight:800;font-size:18px;margin:0}
 input{font:700 18px Nunito,sans-serif;min-height:52px;padding:10px 14px;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--cink);width:100%}
 input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media(min-width:761px){.faces{grid-template-columns:repeat(9,minmax(0,1fr))}}
+.fbtn{aspect-ratio:1;min-height:44px;padding:3px;border:3px solid transparent;border-radius:50%;background:none;cursor:pointer}
+.fbtn.on{border-color:var(--ink);background:var(--card)}
+.fbtn:focus-visible,.cf:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.fbtn .fw{animation:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:10px 16px;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--cink);font:800 17px/1.2 Nunito,sans-serif;box-shadow:0 4px 0 var(--line);cursor:pointer;width:100%;text-align:center;transition:transform .08s}
 .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
@@ -63,7 +100,8 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hint{margin:0;font-weight:700;font-size:15px}
 .or{text-align:center;font-weight:800;opacity:.75;margin:0}
 .chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.chips li{display:flex;align-items:center;background:var(--card);color:var(--cink);border:2px solid var(--line);border-radius:999px;padding:0 0 0 14px;font-weight:800}
+.chips li{display:flex;align-items:center;gap:4px;background:var(--card);color:var(--cink);border:2px solid var(--line);border-radius:999px;padding:0 0 0 4px;font-weight:800}
+.cf{width:44px;height:44px;border:0;background:none;padding:2px;cursor:pointer;border-radius:50%}
 .x{border:0;background:none;color:inherit;font:800 22px Nunito,sans-serif;min-width:44px;min-height:44px;cursor:pointer;border-radius:999px}
 .scores h2{font:800 20px Rubik,sans-serif;margin:4px 0 8px}
 .scores ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -72,7 +110,7 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .status{font-size:14px;font-weight:700;opacity:.85;margin:0}
 #miss{position:fixed;inset:0;z-index:9;background:rgba(12,10,6,.84);color:#fffaf0;display:grid;place-items:center;text-align:center;padding:24px;font:800 21px/1.35 Nunito,sans-serif}
 #miss b{display:block;font:800 clamp(44px,11vw,68px)/1.1 Rubik,sans-serif;color:#ff8a70}
-@media(prefers-reduced-motion:reduce){.tok,.btn{transition:none}.tok.win .disc{animation:none}}
+@media(prefers-reduced-motion:reduce){.tok,.btn,.table{transition:none}.fw,.face *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -100,6 +138,8 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <section id="start" class="sheet">
       <label for="name">Как тебя зовут?</label>
       <input id="name" maxlength="20" placeholder="Например: Дедушка" autocomplete="off" enterkeyhint="go">
+      <p class="lbl" id="fpl">Выбери рожицу</p>
+      <div class="faces" id="facePick" role="radiogroup" aria-labelledby="fpl"></div>
       <button class="btn pri" id="joinNet" disabled>Подключаемся к столу…</button>
       <p class="hint" id="netNote">Пусть каждый откроет эту же ссылку на своём телефоне и введёт имя: все окажутся за одним столом.</p>
       <p class="or" id="orLine">или</p>
@@ -109,6 +149,7 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <section id="solo" class="sheet" hidden>
       <label for="sname">Кто играет?</label>
       <div class="row"><input id="sname" maxlength="20" placeholder="Имя игрока" autocomplete="off" enterkeyhint="done"><button class="btn" id="sadd">Добавить</button></div>
+      <p class="hint">Нажми на рожицу, чтобы выбрать другую.</p>
       <ul class="chips" id="schips"></ul>
       <button class="btn pri" id="sgo" disabled>Начать игру</button>
       <button class="btn ghost" id="sback">Назад</button>
@@ -125,40 +166,131 @@ input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
 <script>
 {
-const WORDS=("Лошадь,Кошка,Собака,Слон,Обезьяна,Пингвин,Кенгуру,Змея,Лягушка,Петух,Корова,Медведь,Жираф,Крокодил,Утка,Краб,Бабочка,Комар,Улитка,Сова,Тюлень,Ёжик,Белка,Верблюд,Лось,Дельфин,Осьминог,Черепаха,Паук,Павлин,Носорог,"+
-"Пожарный,Повар,Врач,Полицейский,Пилот,Учитель,Фотограф,Дирижёр,Космонавт,Фокусник,Балерина,Рыбак,Официант,Художник,Электрик,Почтальон,Садовник,Водитель автобуса,Клоун,Детектив,Пират,Король,Русалка,Ковбой,Супергерой,Робот,Рыцарь,Ниндзя,Дед Мороз,"+
-"Ножницы,Зонтик,Утюг,Пылесос,Телефон,Чайник,Будильник,Стиральная машина,Лифт,Холодильник,Вертолёт,Велосипед,Самолёт,Поезд,Мотоцикл,Качели,Гитара,Барабан,Скрипка,Пианино,Молоток,Телескоп,Снеговик,Ёлка,Подарок,Санки,Лыжи,Коньки,Светофор,Подъёмный кран,Зеркало,Лопата,Палатка,Воздушный шар,Фонарик,"+
-"Банан,Йогурт,Арбуз,Лимон,Мороженое,Спагетти,Попкорн,Блины,Суп,Жвачка,Яичница,Торт,Пельмени,Кофе,Морковка,Лук,Пицца,Ананас,Сосиска,Кукуруза,Шашлык,Чипсы,"+
-"Чистить зубы,Мыть посуду,Играть в теннис,Чихать,Зевать,Плавать,Боксировать,Танцевать вальс,Делать селфи,Колоть дрова,Красить забор,Загорать,Играть в снежки,Париться в сауне,Собирать грибы,Ходить по канату,Играть в футбол,Прыгать на батуте,Вязать шарф,Кормить младенца,Запускать воздушного змея,Кататься на сёрфе,Заниматься йогой,Петь в караоке,Играть в боулинг,Жонглировать,Подметать пол,Прыгать на скакалке,Пускать мыльные пузыри,"+
-"Северное сияние,Землетрясение,Ветер,Вулкан,Радуга,Метель,Гроза,Звездопад,Водопад").split(",");
-const COL=["#d9402a","#2f6fe4","#b83b8f","#a86400","#0b7fa8","#6b4ff0","#8b5e34","#c92a5c","#4c5199","#2b8a3e"];
+/* ---------- словарь: категории и похожие слова ---------- */
+const CATS={
+"Животные":"Лошадь,Кошка,Собака,Слон,Обезьяна,Горилла,Пингвин,Кенгуру,Змея,Лягушка,Петух,Курица,Корова,Медведь,Белый медведь,Панда,Коала,Жираф,Крокодил,Утка,Гусь,Краб,Бабочка,Стрекоза,Комар,Муха,Пчела,Улитка,Сова,Тюлень,Морж,Ёжик,Белка,Верблюд,Лось,Олень,Дельфин,Кит,Акула,Осьминог,Медуза,Морская звезда,Черепаха,Паук,Павлин,Индюк,Носорог,Бегемот,Лев,Тигр,Волк,Лиса,Заяц,Мышь,Хомяк,Попугай,Свинья,Баран,Коза,Аист,Фламинго,Орёл,Дятел,Летучая мышь,Бобр,Енот,Скунс,Ленивец,Хамелеон,Ящерица,Страус,Зебра,Ослик,Божья коровка,Муравей,Кузнечик,Гусеница,Червяк,Динозавр",
+"Люди":"Пожарный,Повар,Пекарь,Полицейский,Регулировщик,Пилот,Стюардесса,Учитель,Фотограф,Дирижёр,Космонавт,Фокусник,Балерина,Рыбак,Официант,Художник,Скульптор,Электрик,Сантехник,Почтальон,Курьер,Садовник,Фермер,Пастух,Водитель автобуса,Таксист,Машинист поезда,Капитан корабля,Водолаз,Спасатель,Клоун,Мим,Акробат,Дрессировщик,Детектив,Строитель,Парикмахер,Продавец мороженого,Кассир,Рок-звезда,Оперный певец,Ди-джей,Программист,Учёный,Библиотекарь,Охранник,Шахтёр,Лесоруб,Дворник,Кузнец,Портной,Ветеринар,Астроном,Журналист,Блогер,Модель на подиуме,Футбольный судья,Тренер,Экскурсовод,Ведущий прогноза погоды",
+"Сказки":"Пират,Король,Королева,Принцесса,Русалка,Ковбой,Супергерой,Робот,Рыцарь,Ниндзя,Викинг,Мушкетёр,Дед Мороз,Снегурочка,Баба-Яга,Колобок,Змей Горыныч,Единорог,Волшебник,Фея,Гном,Великан,Богатырь,Инопланетянин,Тролль,Леший,Водяной,Домовой,Царевна-лягушка,Емеля на печи,Буратино,Чебурашка,Винни-Пух,Карлсон,Пеппи Длинныйчулок,Муми-тролль,Золушка,Красная Шапочка,Кот в сапогах,Снежная королева,Щелкунчик,Дюймовочка,Маугли,Робин Гуд,Шерлок Холмс",
+"Предметы":"Ножницы,Зонтик,Утюг,Пылесос,Телефон,Чайник,Будильник,Часы с кукушкой,Стиральная машина,Холодильник,Микроволновка,Тостер,Миксер,Фен,Расчёска,Зубная щётка,Мыло,Подушка,Кресло-качалка,Гамак,Лампочка,Фонарик,Ключ,Лестница,Ведро,Швабра,Веник,Грабли,Лейка,Тачка,Молоток,Пила,Дрель,Лопата,Книга,Карандаш,Компьютер,Телевизор,Пульт от телевизора,Наушники,Фотоаппарат,Очки,Шапка-ушанка,Перчатки,Сапоги,Рюкзак,Чемодан,Кошелёк,Мяч,Кубик Рубика,Магнит,Компас,Карта сокровищ,Лупа,Бинокль,Телескоп,Удочка,Батарейка,Розетка,Вентилятор,Термос,Сковородка,Кастрюля,Тёрка,Скалка,Мясорубка,Пазл,Конструктор,3D-принтер,Палатка,Зеркало,Прищепка,Надувной матрас,Ласты,Бумеранг,Свисток,Юла,Йо-йо",
+"Музыка":"Гитара,Балалайка,Барабан,Бубен,Скрипка,Контрабас,Пианино,Ксилофон,Труба,Саксофон,Арфа,Баян,Губная гармошка,Треугольник,Микрофон",
+"Транспорт":"Вертолёт,Велосипед,Мотоцикл,Самолёт,Поезд,Трамвай,Метро,Автобус,Такси,Корабль,Лодка,Яхта,Подводная лодка,Ракета,Трактор,Экскаватор,Подъёмный кран,Пожарная машина,Гоночная машина,Снегоход,Санки,Самокат,Скейтборд,Ролики,Воздушный шар,Дирижабль,Парашют,Лифт,Эскалатор,Карусель,Колесо обозрения,Американские горки,Качели,Светофор",
+"Еда":"Банан,Яблоко,Апельсин,Лимон,Арбуз,Ананас,Кокос,Виноград,Клубника,Вишня,Морковка,Картошка,Огурец,Помидор,Капуста,Лук,Чеснок,Кукуруза,Острый перец,Йогурт,Мороженое,Спагетти,Попкорн,Блины,Суп,Каша,Яичница,Пельмени,Пицца,Сосиска,Хот-дог,Гамбургер,Бутерброд,Шашлык,Суши,Хлеб,Сыр,Торт,Пончик,Печенье,Конфета,Шоколад,Леденец на палочке,Сахарная вата,Желе,Жвачка,Чипсы,Семечки,Орехи,Варенье,Мёд,Сгущёнка,Кетчуп,Кофе,Чай,Молоко,Лимонад",
+"Действия":"Чистить зубы,Мыть посуду,Чихать,Икать,Зевать,Храпеть,Плавать,Танцевать вальс,Танцевать брейк-данс,Танцевать вприсядку,Водить хоровод,Делать селфи,Колоть дрова,Красить забор,Загорать,Играть в снежки,Лепить снеговика,Ловить снежинки языком,Чистить снег,Скользить по льду,Кататься на ватрушке,Париться в сауне,Собирать грибы,Ходить по канату,Прыгать на батуте,Прыгать на скакалке,Играть в классики,Вязать шарф,Кормить младенца,Запускать воздушного змея,Петь в караоке,Жонглировать,Подметать пол,Мыть окна,Поливать цветы,Копать грядку,Пускать мыльные пузыри,Читать газету,Писать письмо,Играть в компьютерные игры,Забивать гвоздь,Сверлить стену,Менять лампочку,Чинить машину,Мыть машину,Догонять автобус,Просыпаться по будильнику,Потягиваться,Делать зарядку,Отжиматься,Висеть на турнике,Прыгать через лужи,Ходить на цыпочках,Играть в прятки,Строить замок из песка,Жарить зефир на костре,Аплодировать,Подмигивать,Щекотать,Чесаться,Бриться,Красить губы,Завязывать шнурки,Надевать тесные джинсы,Кормить голубей,Катить тележку в магазине,Считать деньги,Принимать душ,Строить башню из кубиков,Играть в карты,Свистеть,Шептать секрет,Кричать «Ау!» в лесу,Лезть на дерево,Искать очки,Месить тесто,Пробовать горячий суп,Открывать тугую банку,Ловить комара,Наступить на грабли,Наряжать ёлку,Распутывать гирлянду,Упаковывать подарок,Мыть кошку",
+"Спорт":"Футбол,Хоккей,Баскетбол,Волейбол,Теннис,Бадминтон,Настольный теннис,Гольф,Боулинг,Бокс,Каратэ,Сумо,Тяжёлая атлетика,Армрестлинг,Фигурное катание,Керлинг,Лыжные гонки,Биатлон,Прыжки с трамплина,Бег с барьерами,Марафон,Бег в мешках,Прыжки в высоту,Метание копья,Дартс,Бильярд,Шахматы,Синхронное плавание,Гребля,Велогонка,Сёрфинг,Йога,Скалолазание,Фехтование,Гимнастика с лентой,Перетягивание каната,Метание сапога",
+"Природа":"Северное сияние,Радуга,Солнце,Луна,Звездопад,Комета,Облако,Туман,Дождь,Гроза,Град,Метель,Снежинка,Сосулька,Лужа,Ветер,Торнадо,Землетрясение,Вулкан,Гейзер,Водопад,Волна,Пещера,Пустыня,Джунгли,Необитаемый остров,Кактус,Подсолнух,Одуванчик,Мухомор,Шишка,Листопад",
+"Места":"Цирк,Зоопарк,Пляж,Библиотека,Кинотеатр,Аэропорт,Вокзал,Музей,Театр,Стадион,Баня,Каток,Бассейн,Парк аттракционов,Супермаркет,Ресторан,Школа,Лес,Космос,Северный полюс,Пирамиды,Эйфелева башня,Дача,Новый год,Ёлка,День рождения,Подарок,Фейерверк,Карнавал,Пикник,Поход,Зимняя рыбалка,Дискотека,Концерт,Масленица,Олимпиада"};
+/* слова из одной группы слишком похожи: они никогда не попадают в варианты к друг другу */
+const SIM="Петух|Курица;Медведь|Белый медведь|Панда|Винни-Пух;Обезьяна|Горилла|Маугли|Джунгли;Утка|Гусь;Комар|Муха|Пчела|Ловить комара;Бабочка|Стрекоза;Тюлень|Морж|Белый медведь|Северный полюс;Лось|Олень;Дельфин|Кит|Акула;Павлин|Индюк;Лев|Тигр;Волк|Собака;Заяц|Кенгуру;Мышь|Хомяк;Баран|Коза;Аист|Фламинго;Хамелеон|Ящерица;Лошадь|Зебра|Ослик|Ковбой|Единорог;Гусеница|Червяк;Крокодил|Динозавр|Змей Горыныч;Лягушка|Царевна-лягушка;Кошка|Кот в сапогах|Мыть кошку;Верблюд|Пустыня|Кактус|Пирамиды;"+
+"Пилот|Стюардесса|Самолёт|Аэропорт;Машинист поезда|Поезд|Трамвай|Метро|Вокзал;Водитель автобуса|Автобус|Догонять автобус;Таксист|Такси;Капитан корабля|Корабль|Пират|Яхта|Лодка|Гребля;Подводная лодка|Водолаз;Космонавт|Ракета|Космос|Инопланетянин|Луна;Пожарный|Пожарная машина;Фермер|Трактор|Пастух;Строитель|Экскаватор|Подъёмный кран;Велосипед|Мотоцикл|Велогонка;Самокат|Скейтборд|Ролики;Лифт|Эскалатор;Карусель|Колесо обозрения|Американские горки|Парк аттракционов|Качели;Воздушный шар|Дирижабль|Парашют;Санки|Кататься на ватрушке|Снегоход;Вертолёт|Карлсон;"+
+"Повар|Пекарь|Месить тесто|Скалка|Пробовать горячий суп|Ресторан|Официант;Полицейский|Регулировщик|Светофор|Детектив|Шерлок Холмс|Лупа;Фотограф|Фотоаппарат|Делать селфи|Блогер;Дирижёр|Оперный певец|Театр|Концерт|Аплодировать;Рок-звезда|Гитара|Балалайка|Микрофон|Петь в караоке|Концерт;Фокусник|Волшебник|Фея|Баба-Яга;Клоун|Мим|Акробат|Дрессировщик|Цирк|Жонглировать|Ходить по канату|Зоопарк;Балерина|Танцевать вальс|Танцевать брейк-данс|Танцевать вприсядку|Водить хоровод|Дискотека|Ди-джей|Гимнастика с лентой;Рыбак|Удочка|Зимняя рыбалка;Художник|Скульптор|Музей|Экскурсовод|Красить забор;Электрик|Лампочка|Менять лампочку|Розетка|Батарейка|Фонарик;Почтальон|Курьер|Писать письмо;"+
+"Садовник|Лейка|Поливать цветы|Копать грядку|Лопата|Грабли|Наступить на грабли|Тачка|Дача;Чистить снег|Лопата;Парикмахер|Расчёска|Фен|Ножницы;Продавец мороженого|Мороженое;Кассир|Считать деньги|Кошелёк|Супермаркет|Катить тележку в магазине;Программист|Компьютер|Играть в компьютерные игры;Учёный|Телескоп|Астроном|Звездопад|Комета|Бинокль|Северное сияние;Библиотекарь|Библиотека|Книга|Читать газету;Лесоруб|Колоть дрова|Пила;Дворник|Подметать пол|Веник|Швабра|Пылесос;Кузнец|Молоток|Забивать гвоздь;Портной|Вязать шарф;Футбольный судья|Свисток|Свистеть|Футбол|Стадион|Олимпиада;Тренер|Делать зарядку|Отжиматься|Висеть на турнике;Ведущий прогноза погоды|Дождь|Солнце|Метель;"+
+"Король|Королева|Принцесса|Золушка|Снежная королева;Рыцарь|Богатырь|Великан|Мушкетёр|Фехтование;Викинг|Тролль|Муми-тролль;Леший|Водяной|Домовой|Кричать «Ау!» в лесу|Лес;Дед Мороз|Снегурочка|Новый год|Ёлка|Наряжать ёлку|Распутывать гирлянду|Подарок|Фейерверк;Гном|Дюймовочка;Робин Гуд|Метание копья|Дартс|Бумеранг;Ниндзя|Каратэ|Бокс;Колобок|Хлеб;Пеппи Длинныйчулок|Тяжёлая атлетика|Сумо|Армрестлинг;Емеля на печи|Храпеть|Подушка|Зевать;Русалка|Синхронное плавание;"+
+"Утюг|Стиральная машина|Прищепка;Будильник|Часы с кукушкой|Просыпаться по будильнику;Чайник|Чай|Кофе|Термос;Микроволновка|Тостер|Холодильник;Зубная щётка|Чистить зубы;Мыло|Принимать душ;Кресло-качалка|Гамак;Ключ|Открывать тугую банку;Лестница|Лезть на дерево|Скалолазание;Ведро|Мыть окна|Мыть машину;Дрель|Сверлить стену;Телевизор|Пульт от телевизора;Наушники|Ди-джей;Очки|Искать очки;Шапка-ушанка|Перчатки;Сапоги|Метание сапога;Рюкзак|Чемодан|Поход;Мяч|Футбол|Волейбол|Баскетбол;Кубик Рубика|Пазл|Конструктор|Строить башню из кубиков;Магнит|Компас|Карта сокровищ;Палатка|Поход|Жарить зефир на костре|Пикник;Зеркало|Красить губы|Бриться;Надувной матрас|Ласты|Плавать|Бассейн|Синхронное плавание;Юла|Йо-йо;"+
+"Барабан|Бубен;Скрипка|Контрабас;Пианино|Ксилофон;Труба|Саксофон;Апельсин|Лимон|Яблоко;Огурец|Морковка|Кукуруза;Лук|Чеснок;Суп|Каша|Пробовать горячий суп;Хот-дог|Сосиска;Гамбургер|Бутерброд;Торт|Пончик|День рождения|Подарок|Упаковывать подарок;Конфета|Шоколад|Леденец на палочке|Сахарная вата;Чипсы|Попкорн|Кинотеатр;Семечки|Орехи;Варенье|Мёд|Сгущёнка;Молоко|Лимонад|Йогурт;Блины|Масленица;Жвачка|Пускать мыльные пузыри;"+
+"Чихать|Икать;Щекотать|Чесаться;Плавать|Пляж|Загорать|Солнце|Строить замок из песка|Сёрфинг|Волна|Водопад;Играть в снежки|Лепить снеговика;Ловить снежинки языком|Снежинка|Метель|Сосулька;Скользить по льду|Каток|Фигурное катание|Хоккей|Керлинг;Лыжные гонки|Биатлон|Прыжки с трамплина;Париться в сауне|Баня;Собирать грибы|Мухомор;Запускать воздушного змея|Ветер|Торнадо;Прыгать на батуте|Прыгать на скакалке|Играть в классики|Бег в мешках|Прыжки в высоту;Прыгать через лужи|Лужа|Дождь|Зонтик|Гроза|Град;Ходить на цыпочках|Играть в прятки;Завязывать шнурки|Надевать тесные джинсы;Кормить голубей|Кормить младенца;Теннис|Бадминтон|Настольный теннис|Гольф;Бег с барьерами|Марафон;Бильярд|Боулинг;Шахматы|Играть в карты;Облако|Туман;Вулкан|Гейзер|Землетрясение;Подсолнух|Одуванчик;Шишка|Белка;Школа|Учитель;Карнавал|Фейерверк";
+const WORDS=[],CAT=[];
+Object.values(CATS).forEach((s,c)=>s.split(",").forEach(w=>{WORDS.push(w);CAT.push(c)}));
+const IDX=new Map(WORDS.map((w,i)=>[w,i])),SIMS=WORDS.map(()=>new Set());
+SIM.split(";").forEach(g=>{const ids=g.split("|").map(w=>IDX.get(w)).filter(i=>i!==undefined);ids.forEach(i=>ids.forEach(j=>{if(i!==j)SIMS[i].add(j)}))});
+let SIG=7;for(const ch of WORDS.join("|"))SIG=(SIG*31+ch.codePointAt(0))>>>0;
+
+/* ---------- рожицы ---------- */
+const K="#1d1a12",ST=`stroke="${K}" stroke-width="3" stroke-linejoin="round"`;
+const FACES=[{n:"Котик",t:"cat",c:"#f4a340"},{n:"Пёсик",t:"dog",c:"#e6bb86"},{n:"Мишка",t:"bear",c:"#a8744f"},{n:"Лисичка",t:"fox",c:"#ef7d32"},{n:"Лягушонок",t:"frog",c:"#7cc45c"},{n:"Панда",t:"panda",c:"#fbfbf7"},
+{n:"Зайка",t:"bunny",c:"#efe9df"},{n:"Хрюша",t:"pig",c:"#f6a9b9"},{n:"Крокодильчик",t:"croc",c:"#3aa865"},{n:"Робот",t:"robot",c:"#aab8c9"},{n:"Дедушка",t:"grandpa",c:"#f3cfae"},{n:"Бабушка",t:"grandma",c:"#f6d5b8"},
+{n:"Девочка с хвостиками",t:"girl",c:"#f6d2b1",h:"#7a4a2a"},{n:"Мальчик в кепке",t:"cap",c:"#e8b48c",h:"#2f6fe4"},{n:"Бородач",t:"beard",c:"#efb994",h:"#8a5a3c"},{n:"Кудряшка",t:"curly",c:"#f4cba8",h:"#d9622b"},{n:"Длинные волосы",t:"long",c:"#f7d9bd",h:"#e9b646"},{n:"Меломан",t:"phones",c:"#c98e64",h:"#2a1f1a"}];
+const P=(d,f,s)=>`<path d="${d}" fill="${f}"${s?" "+ST:""}/>`;
+function faceSVG(i){
+  const p=FACES[i]||FACES[0],c=p.c,h=p.h;
+  let ey=50,ex=12,my=68,back="",front="",over="",cheek=1,sc="#fff",es=K,head=`<circle cx="50" cy="54" r="34" fill="${c}" ${ST}/>`;
+  const glasses=()=>`<g fill="none" stroke="${K}" stroke-width="2.6"><circle cx="${50-ex}" cy="${ey}" r="10.5"/><circle cx="${50+ex}" cy="${ey}" r="10.5"/><path d="M${61.5-ex} ${ey}h${2*ex-21}"/></g>`;
+  const cap=f=>P("M16 52Q14 18 50 17Q86 18 84 52Q80 32 64 30Q50 36 34 30Q20 32 16 52Z",f,1);
+  switch(p.t){
+    case"cat":back=P("M19 42L23 9L46 26Z",c,1)+P("M81 42L77 9L54 26Z",c,1)+P("M25 34L27 18L38 26Z","#ffc2b0")+P("M75 34L73 18L62 26Z","#ffc2b0");
+      front=`<path d="M44 25l2 7M50 23v8M56 25l-2 7" stroke="#c4661a" stroke-width="3" stroke-linecap="round"/>`+P("M46 58h8l-4 5Z","#e0608a");
+      over=`<path d="M18 61h13M19 68l12-3M82 61H69M81 68l-12-3" stroke="${K}" stroke-width="1.8" stroke-linecap="round"/>`;my=70;break;
+    case"dog":front=`<ellipse cx="62" cy="50" rx="12" ry="11" fill="#c98d55"/><ellipse cx="50" cy="61" rx="6.5" ry="4.5" fill="${K}"/>`;
+      over=`<ellipse cx="17" cy="52" rx="9" ry="19" transform="rotate(14 17 52)" fill="#8a5a35" ${ST}/><ellipse cx="83" cy="52" rx="9" ry="19" transform="rotate(-14 83 52)" fill="#8a5a35" ${ST}/>`;my=71;break;
+    case"bear":back=`<circle cx="25" cy="25" r="12" fill="${c}" ${ST}/><circle cx="75" cy="25" r="12" fill="${c}" ${ST}/><circle cx="25" cy="25" r="6" fill="#e8c9a0"/><circle cx="75" cy="25" r="6" fill="#e8c9a0"/>`;
+      front=`<ellipse cx="50" cy="67" rx="16" ry="12" fill="#e8c9a0" stroke="${K}" stroke-width="2"/><ellipse cx="50" cy="60.5" rx="6" ry="4.2" fill="${K}"/>`;my=71;break;
+    case"fox":back=P("M17 44L21 7L46 25Z",c,1)+P("M83 44L79 7L54 25Z",c,1)+P("M23 33L25 16L37 25Z","#fff3e6")+P("M77 33L75 16L63 25Z","#fff3e6");
+      front=`<path d="M19 60Q34 58 50 70Q66 58 81 60Q75 85 50 87Q25 85 19 60Z" fill="#fff6ea"/><ellipse cx="50" cy="66" rx="4.5" ry="3.4" fill="${K}"/>`;my=75;break;
+    case"frog":ey=31;ex=15;my=67;head=`<ellipse cx="50" cy="60" rx="37" ry="28" fill="${c}" ${ST}/>`;
+      back=`<circle cx="35" cy="32" r="14" fill="${c}" ${ST}/><circle cx="65" cy="32" r="14" fill="${c}" ${ST}/>`;
+      front=`<circle cx="46" cy="55" r="1.8" fill="${K}"/><circle cx="54" cy="55" r="1.8" fill="${K}"/>`;break;
+    case"panda":es="#fff";back=`<circle cx="24" cy="26" r="11" fill="${K}"/><circle cx="76" cy="26" r="11" fill="${K}"/>`;
+      front=`<ellipse cx="38" cy="51" rx="10" ry="12.5" transform="rotate(28 38 50)" fill="${K}"/><ellipse cx="62" cy="51" rx="10" ry="12.5" transform="rotate(-28 62 50)" fill="${K}"/><ellipse cx="50" cy="62" rx="5.5" ry="3.8" fill="${K}"/>`;my=70;break;
+    case"bunny":back=`<ellipse cx="37" cy="19" rx="8.5" ry="17" fill="${c}" ${ST}/><ellipse cx="63" cy="19" rx="8.5" ry="17" fill="${c}" ${ST}/><ellipse cx="37" cy="20" rx="4" ry="12" fill="#ffb7c5"/><ellipse cx="63" cy="20" rx="4" ry="12" fill="#ffb7c5"/>`;
+      front=P("M46 59h8l-4 4.5Z","#ff8fa3");my=70;break;
+    case"pig":ey=47;my=77;back=P("M22 31L24 12L40 23Z",c,1)+P("M78 31L76 12L60 23Z",c,1);
+      front=`<ellipse cx="50" cy="63" rx="11" ry="8" fill="#f78da5" stroke="${K}" stroke-width="2.5"/><ellipse cx="46" cy="63" rx="2" ry="3" fill="${K}"/><ellipse cx="54" cy="63" rx="2" ry="3" fill="${K}"/>`;break;
+    case"croc":ey=33;ex=14;my=66;cheek=0;head=`<ellipse cx="50" cy="60" rx="36" ry="28" fill="${c}" ${ST}/>`;
+      back=`<circle cx="36" cy="35" r="12" fill="${c}" ${ST}/><circle cx="64" cy="35" r="12" fill="${c}" ${ST}/>`;
+      front=`<circle cx="45" cy="54" r="2" fill="${K}"/><circle cx="55" cy="54" r="2" fill="${K}"/><circle cx="27" cy="68" r="2.5" fill="#2b8a50"/><circle cx="73" cy="68" r="2.5" fill="#2b8a50"/><circle cx="33" cy="76" r="2" fill="#2b8a50"/><circle cx="67" cy="76" r="2" fill="#2b8a50"/>`;
+      over=`<path d="M38 64l3 5 3-5ZM56 64l3 5 3-5Z" fill="#fff" stroke="${K}" stroke-width="1.3" stroke-linejoin="round"/>`;break;
+    case"robot":my=73;cheek=0;sc="#bff4ff";es=sc;head=`<rect x="17" y="22" width="66" height="62" rx="14" fill="${c}" ${ST}/>`;
+      back=`<path d="M50 22V10" stroke="${K}" stroke-width="3"/><circle cx="50" cy="8" r="5" fill="#ff5436" stroke="${K}" stroke-width="2.5"/><rect x="9" y="45" width="9" height="16" rx="3" fill="#7d8a9b" ${ST}/><rect x="82" y="45" width="9" height="16" rx="3" fill="#7d8a9b" ${ST}/>`;
+      front=`<rect x="27" y="38" width="46" height="24" rx="9" fill="#2c3644"/>`;break;
+    case"grandpa":my=72;front=P("M16 58Q12 37 28 29Q23 44 28 59Z","#e2e2e2",1)+P("M84 58Q88 37 72 29Q77 44 72 59Z","#e2e2e2",1)+`<path d="M30 38q8-5 16 0M54 38q8-5 16 0" stroke="#b8b8b8" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M38 28q6-4 12-2" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7" fill="none"/>`;
+      over=glasses()+P("M37 63q6.5-6 13 0q6.5-6 13 0q-6.5 7-13 2q-6.5 5-13-2Z","#ececec",1);break;
+    case"grandma":back=`<circle cx="50" cy="15" r="11" fill="#cfcfd6" ${ST}/>`;front=cap("#cfcfd6");over=glasses();break;
+    case"girl":back=`<circle cx="13" cy="54" r="11" fill="${h}" ${ST}/><circle cx="87" cy="54" r="11" fill="${h}" ${ST}/>`;front=cap(h);
+      over=P("M66 20l12-7v14ZM90 20l-12-7v14Z","#ff5fa2",1)+`<circle cx="78" cy="20" r="3.5" fill="#ff5fa2" ${ST}/>`;break;
+    case"cap":ey=55;my=73;front=P("M17 47Q18 15 50 15Q82 15 83 47Z",h,1)+P("M48 41Q76 34 95 44Q76 50 48 47Z",h,1)+`<circle cx="50" cy="15" r="3" fill="${K}"/>`;break;
+    case"beard":my=66;front=cap(h)+P("M17 58Q19 90 50 90Q81 90 83 58Q78 75 66 77Q50 71 34 77Q22 75 17 58Z",h,1);
+      over=`<path d="M40 60q5-4 10 0q5-4 10 0" stroke="${h}" stroke-width="4" stroke-linecap="round" fill="none"/>`;break;
+    case"curly":for(let k=0;k<8;k++){const a=(196+k*21.1)*Math.PI/180;front+=`<circle cx="${(50+32*Math.cos(a)).toFixed(1)}" cy="${(52+32*Math.sin(a)).toFixed(1)}" r="10" fill="${h}" ${ST}/>`}break;
+    case"long":back=P("M14 56Q12 16 50 16Q88 16 86 56L88 88Q72 94 68 82L32 82Q28 94 12 88Z",h,1);front=P("M17 48Q20 20 50 20Q80 20 83 48Q72 34 56 37Q42 30 17 48Z",h,1);break;
+    case"phones":front=cap(h);over=`<path d="M13 54Q12 10 50 10Q88 10 87 54" fill="none" stroke="${K}" stroke-width="5"/><rect x="6" y="44" width="13" height="22" rx="5" fill="#ff5436" ${ST}/><rect x="81" y="44" width="13" height="22" rx="5" fill="#ff5436" ${ST}/>`;break;
+  }
+  const L=50-ex,R=50+ex;
+  return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true">${back}${head}${front}`+
+    (cheek?`<circle cx="28" cy="${my-6}" r="5.5" fill="#ff7f9a" opacity=".5"/><circle cx="72" cy="${my-6}" r="5.5" fill="#ff7f9a" opacity=".5"/>`:"")+
+    `<g class="eo"><circle cx="${L}" cy="${ey}" r="7.5" fill="${sc}" stroke="${K}" stroke-width="2.5"/><circle cx="${R}" cy="${ey}" r="7.5" fill="${sc}" stroke="${K}" stroke-width="2.5"/><g class="pu"><circle cx="${L+1}" cy="${ey+1}" r="3.8" fill="${K}"/><circle cx="${R+1}" cy="${ey+1}" r="3.8" fill="${K}"/></g></g>`+
+    `<g fill="none" stroke="${es}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="ec" d="M${L-7} ${ey}q7 6 14 0M${R-7} ${ey}q7 6 14 0"/><path class="eh" d="M${L-7} ${ey+3}q7-8 14 0M${R-7} ${ey+3}q7-8 14 0"/><path class="ex" d="M${L-6} ${ey-4}l10 4-10 4M${R+6} ${ey-4}l-10 4 10 4"/></g><g fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="ms" d="M40 ${my-2}q10 9 20 0"/><path class="mf" d="M43 ${my+1}h14"/><path class="mw" d="M38 ${my+1}q3-4 6 0t6 0t6 0t6 0"/></g>`+
+    `<ellipse class="mo" cx="50" cy="${my+1}" rx="4.5" ry="5.5" fill="${K}"/><g class="mg"><path d="M37 ${my-3}q13 18 26 0Z" fill="${K}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><path class="mt" d="M44 ${my+3}q6 7 12 0Z" fill="#ff6b81"/></g>${over}`+
+    `<path class="sw" d="M81 26q-6 9 0 12q6-3 0-12Z" fill="#8fd3ff" stroke="${K}" stroke-width="1.5"/><g class="zz" fill="${K}" font-weight="800" font-family="Nunito,sans-serif"><text x="72" y="24" font-size="15">z</text><text x="83" y="13" font-size="11">z</text></g>`+
+    `<g class="spark" fill="#ffd43b" stroke="${K}" stroke-width="1.5" stroke-linejoin="round"><path d="M9 26l3 6 6 3-6 3-3 6-3-6-6-3 6-3Z"/><path d="M89 12l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/><path d="M91 72l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5Z"/></g>`+
+    `<path class="crown" d="M33 19l3-13 8 7 6-10 6 10 8-7 3 13Z" fill="#ffd43b" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+}
+
+/* ---------- общие помощники ---------- */
 const FRESH=9000,GONE=20000,STALE=45000,SHOW=4500;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-const colorOf=n=>{let h=0;for(const ch of String(n))h=(h*31+ch.codePointAt(0))>>>0;return COL[h%COL.length]};
+const hk=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.codePointAt(0))>>>0;return h};
 const setHTML=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 const okW=i=>Number.isInteger(i)&&i>=0&&i<WORDS.length;
+const okF=f=>Number.isInteger(f)&&f>=0&&f<FACES.length;
 let reduce=false;try{reduce=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
 const store={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const sf=store.get("croc.face");
+let myFace=sf!==""&&okF(+sf)?+sf:rnd(FACES.length);
 
 let room=null,netOK=null,mode="net",G=null,seenR=null,synced=false,myGuess=null,beat=0,revAt={r:-1,t:0},goneAt={r:-1,t:0},endT=null,wl=null,wantWake=false;
-let S=null,sNames=[],spinHi=null,spinning=false,spinId=0;
+let S=null,sNames=[],sFaces=[],spinHi=null,spinning=false,spinId=0;
 const handled=new Set();
 
 function pickRound(used){
   let pool=WORDS.map((_,i)=>i).filter(i=>!used.includes(i));
   if(pool.length<6){used=[];pool=WORDS.map((_,i)=>i)}
-  const w=pool[rnd(pool.length)];
-  return {w,o:shuffle([w,...shuffle(WORDS.map((_,i)=>i).filter(i=>i!==w)).slice(0,5)]),used:[...used,w].slice(-80)};
+  const w=pool[rnd(pool.length)],bad=new Set([w,...SIMS[w]]);
+  const same=shuffle(WORDS.map((_,i)=>i).filter(i=>CAT[i]===CAT[w]&&!bad.has(i))).slice(0,2);
+  same.forEach(i=>bad.add(i));
+  const other=shuffle(WORDS.map((_,i)=>i).filter(i=>CAT[i]!==CAT[w]&&!bad.has(i))).slice(0,5-same.length);
+  return {w,o:shuffle([w,...same,...other]),used:[...used,w].slice(-150)};
 }
+if(window.__crocTest)Object.assign(window.__crocTest,{WORDS,CAT,SIMS,FACES,faceSVG,pickRound,SIG});
 
 /* ---------- общий стол по ссылке: состояние игры живёт в presence ведущего ---------- */
 const pres=patch=>{if(room)room.presence(patch).catch(()=>{})};
 const nm=p=>String(p.presence.n).slice(0,20);
+const fOf=p=>okF(p.presence.f)?p.presence.f:hk(nm(p))%FACES.length;
+const sameV=p=>!!p.presence&&p.presence.k===SIG;
 const seated=p=>p.kind!=="agent"&&!!p.presence&&typeof p.presence.n==="string"&&p.presence.n.trim()!=="";
-const players=()=>room?room.peers().filter(seated).sort((a,b)=>((+a.presence.j||0)-(+b.presence.j||0))||(a.peer<b.peer?-1:1)):[];
+const players=()=>room?room.peers().filter(p=>seated(p)&&sameV(p)).sort((a,b)=>((+a.presence.j||0)-(+b.presence.j||0))||(a.peer<b.peer?-1:1)):[];
 const fresh=p=>p.sameTab||Date.now()-(+p.updatedAt||0)<FRESH;
 const hostOf=ps=>{const f=ps.filter(fresh);return f.length?f[0].peer:null};
 const meP=()=>room?room.peers().find(p=>p.sameTab):null;
@@ -167,7 +299,7 @@ const validG=g=>!!g&&typeof g==="object"&&Number.isInteger(g.v)&&Number.isIntege
 function latestG(){
   let best=G;const host=hostOf(players());
   if(room)for(const p of room.peers()){
-    const g=p.presence&&p.presence.gs;
+    const g=sameV(p)&&p.presence.gs;
     if(validG(g)&&(!best||g.v>best.v||(g.v===best.v&&p.peer===host)))best=g;
   }
   return best;
@@ -257,38 +389,68 @@ function runSpin(ids,target,done){
   tick();
 }
 
-/* ---------- отрисовка ---------- */
+/* ---------- отрисовка: фишки обновляются на месте, чтобы анимации не сбивались ---------- */
+const toks=new Map();
 function ring(list,center){
-  const N=Math.max(list.length,1);
-  setHTML($("ring"),list.map((p,i)=>{
-    const a=(-90+i*360/N)*Math.PI/180,x=50+40*Math.cos(a),y=50+40*Math.sin(a);
-    return `<div class="tok${p.cls||""}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--c:${p.c}"><span class="disc">${esc(([...p.n][0]||"?").toUpperCase())}</span><span class="nm">${esc(p.n)}${(p.tags||[]).map(t=>`<i>${esc(t)}</i>`).join("")}</span></div>`;
-  }).join(""));
+  const N=Math.max(list.length,1),keep=new Set();
+  list.forEach((p,i)=>{
+    keep.add(p.k);
+    let t=toks.get(p.k);
+    if(!t){
+      const el=document.createElement("div");
+      el.innerHTML=`<span class="fx"><span class="fw"></span></span><span class="nm"></span>`;
+      el.style.setProperty("--d",`-${(hk(p.k)%40)/10}s`);
+      $("ring").appendChild(el);
+      t={el,fw:el.querySelector(".fw"),nm:el.querySelector(".nm"),f:null,c:null,x:null,l:null};toks.set(p.k,t);
+    }
+    const a=(-90+i*360/N)*Math.PI/180,x=(50+40*Math.cos(a)).toFixed(2),y=(50+40*Math.sin(a)).toFixed(2);
+    if(t.x!==x+","+y){t.el.style.left=x+"%";t.el.style.top=y+"%";t.x=x+","+y}
+    const cls="tok"+(p.cls||"");if(t.c!==cls){t.el.className=cls;t.c=cls}
+    if(t.f!==p.f){t.fw.innerHTML=faceSVG(p.f);t.f=p.f}
+    const lab=esc(p.n)+(p.tags||[]).map(s=>`<i>${esc(s)}</i>`).join("");if(t.l!==lab){t.nm.innerHTML=lab;t.l=lab}
+  });
+  for(const [k,t] of toks)if(!keep.has(k)){t.el.remove();toks.delete(k)}
   setHTML($("center"),center);
 }
-function view(v){$("start").hidden=v!=="start";$("solo").hidden=v!=="solo";$("panel").hidden=v!=="play"}
+function view(v){$("start").hidden=v!=="start";$("solo").hidden=v!=="solo";$("panel").hidden=v!=="play";if(document.body)document.body.classList.toggle("at-start",v==="start")}
 function scores(sc){
   const e=sc?Object.entries(sc).sort((a,b)=>b[1]-a[1]):[];
   setHTML($("scores"),e.length?`<h2>Счёт</h2><ol>${e.map(([n,v])=>`<li><span>${esc(n)}</span><b>${+v||0}</b></li>`).join("")}</ol>`:"");
 }
 const leader=sc=>{const e=Object.entries(sc||{}).sort((a,b)=>b[1]-a[1]);return e.length?e[0][0]:""};
+const leadOf=sc=>{const e=Object.entries(sc||{}).sort((a,b)=>b[1]-a[1]);return e.length&&e[0][1]>0&&(!e[1]||e[1][1]<e[0][1])?e[0][0]:""};
 const miss=on=>{$("miss").hidden=!on};
+function picker(){
+  setHTML($("facePick"),FACES.map((f,i)=>`<button type="button" class="fbtn${i===myFace?" on m-ready":""}" data-f="${i}" role="radio" aria-checked="${i===myFace}" aria-label="${esc(f.n)}"><span class="fw">${faceSVG(i)}</span></button>`).join(""));
+}
 
 function renderNet(){
-  const ps=players(),me=ps.find(p=>p.sameTab),g=G;
+  const ps=players(),me=ps.find(p=>p.sameTab),g=G,ld=g&&g.ph!=="lobby"?leadOf(g.sc):"";
   const list=ps.map(p=>{
-    let cls="";const tag=[];
+    let cls="",m="";const tag=[];
     if(p.sameTab){cls+=" me";tag.push("ты")}
     if(g&&g.ph!=="lobby"&&p.peer===g.a&&!spinning){cls+=" act";tag.push("показывает")}
     if(g&&g.ph==="rev"&&p.peer===g.wp)cls+=" win";
     if(g&&g.ph==="lobby"&&p.presence.rd===g.e){cls+=" rdy";tag.push("готов")}
-    if(!fresh(p)){cls+=" zz";tag.push("нет связи")}
     if(spinHi===p.peer)cls+=" hi";
-    return {n:nm(p),c:colorOf(nm(p)),cls,tags:tag};
+    if(nm(p)===ld)cls+=" lead";
+    if(!fresh(p)){m="m-sleep";tag.push("нет связи")}
+    else if(spinHi===p.peer)m="m-spin";
+    else if(g&&g.ph==="lobby")m=p.presence.rd===g.e?"m-ready":"";
+    else if(g&&g.ph==="act"&&!spinning){
+      if(p.peer===g.a)m="m-act";
+      else{const x=gx(p,g);m=x?(g.o[x.o]===g.w?"m-win":"m-oops"):"m-think"}
+    }else if(g&&g.ph==="rev"){
+      if(p.peer===g.wp)m="m-win";
+      else if(p.peer===g.a)m=g.win?"m-proud":"m-shrug";
+      else{const x=gx(p,g);m=x&&g.o[x.o]!==g.w?"m-oops":""}
+    }
+    return {k:p.peer,n:nm(p),f:fOf(p),cls:cls+(m?" "+m:""),tags:tag};
   });
   $("end").hidden=!(me&&g&&g.ph!=="lobby");
   if(!me){
-    ring(list,netOK===false?`<p class="k">Крокодил</p><p>Один показывает, остальные угадывают</p>`:ps.length?`<p class="k">За столом</p><p class="big">${ps.length}</p><p>Введи имя и садись</p>`:`<p class="k">Стол свободен</p><p>Введи имя и садись первым</p>`);
+    picker();
+    ring(list,`<span class="pv m-ready"><span class="fw">${faceSVG(myFace)}</span></span>`+(netOK===false?`<p>Один показывает, остальные угадывают</p>`:`<p class="k">${ps.length?`За столом: ${ps.length}`:"Стол свободен"}</p><p>Выбери рожицу и садись</p>`));
     view("start");scores(g&&g.ph!=="lobby"?g.sc:null);miss(false);return;
   }
   view("play");
@@ -300,7 +462,7 @@ function renderNet(){
       :`<p class="k">За столом</p><p class="big">${ps.length}</p><p>${live.length<2?"Ждём ещё игроков":`Готовы: ${ready} из ${live.length}`}</p>`;
     p=`<button class="btn ${imr?"":"pri"}" data-a="rdy">${imr?"Жду остальных… (отменить)":g.fin?"Сыграть ещё раз!":"Старт!"}</button>
 <p class="hint">Игра начнётся, когда все за столом нажмут «Старт». Остальные пусть откроют эту же ссылку и введут своё имя.</p>
-<button class="btn ghost" data-a="leave">Сменить имя</button>`;
+<button class="btn ghost" data-a="leave">Сменить имя или рожицу</button>`;
   }
   else if(g.ph==="act"&&spinning){c=`<p class="k">Жеребьёвка</p><p>Кто будет показывать?</p>`;p=`<p class="hint">Крутим барабан…</p>`}
   else if(g.ph==="act"&&g.a===me.peer){
@@ -327,11 +489,13 @@ function renderNet(){
 
 /* ---------- один телефон на всех ---------- */
 function soloChips(){
-  setHTML($("schips"),sNames.map((n,i)=>`<li><span>${esc(n)}</span><button class="x" data-i="${i}" aria-label="Убрать ${esc(n)}">×</button></li>`).join(""));
+  setHTML($("schips"),sNames.map((n,i)=>`<li><button type="button" class="cf" data-c="${i}" aria-label="Другая рожица для ${esc(n)}"><span class="fw">${faceSVG(sFaces[i])}</span></button><span>${esc(n)}</span><button type="button" class="x" data-i="${i}" aria-label="Убрать ${esc(n)}">×</button></li>`).join(""));
   $("sgo").disabled=sNames.length<2;
-  ring(sNames.map(n=>({n,c:colorOf(n)})),`<p class="k">Один телефон</p><p class="big">${sNames.length}</p><p>${sNames.length<2?"Добавь хотя бы двоих":"игроков за столом"}</p>`);
+  ring(sNames.map((n,i)=>({k:"s:"+n,n,f:sFaces[i],cls:""})),`<p class="k">Один телефон</p><p class="big">${sNames.length}</p><p>${sNames.length<2?"Добавь хотя бы двоих":"игроков за столом"}</p>`);
 }
-function sAdd(){const v=$("sname").value.trim().slice(0,20);if(v&&!sNames.includes(v))sNames.push(v);$("sname").value="";$("sname").focus();render()}
+function freeFace(){const used=new Set(sFaces);for(let k=0,s=rnd(FACES.length);k<FACES.length;k++){const f=(s+k)%FACES.length;if(!used.has(f))return f}return rnd(FACES.length)}
+function sAddName(v,f){if(v&&!sNames.includes(v)){sNames.push(v);sFaces.push(okF(f)?f:freeFace())}}
+function sAdd(){sAddName($("sname").value.trim().slice(0,20));$("sname").value="";$("sname").focus();render()}
 function soloRound(win){
   const a=win!=null?win:rnd(S.pl.length);
   S={...S,...pickRound(S.used),r:S.r+1,a,ph:"pass",win:null,nw:0};
@@ -339,8 +503,17 @@ function soloRound(win){
   render();
 }
 function renderSolo(){
-  view("play");const s=S,an=s.pl[s.a];
-  const list=s.pl.map((n,i)=>({n,c:colorOf(n),cls:(i===s.a&&!spinning?" act":"")+(s.ph==="rev"&&i===s.win?" win":"")+(spinHi==="s"+i?" hi":""),tags:i===s.a&&!spinning?["показывает"]:[]}));
+  view("play");const s=S,an=s.pl[s.a],ld=leadOf(s.sc);
+  const list=s.pl.map((n,i)=>{
+    let m="";
+    if(spinHi==="s"+i)m="m-spin";
+    else if(!spinning){
+      if(i===s.a)m=s.ph==="guess"?"m-act":s.ph==="rev"?(s.win!=null?"m-proud":"m-shrug"):"m-ready";
+      else if(s.ph==="guess")m="m-think";
+      else if(s.ph==="rev"&&i===s.win)m="m-win";
+    }
+    return {k:"s:"+n,n,f:s.fc[i],cls:(i===s.a&&!spinning?" act":"")+(s.ph==="rev"&&i===s.win?" win":"")+(spinHi==="s"+i?" hi":"")+(n===ld?" lead":"")+(m?" "+m:""),tags:i===s.a&&!spinning?["показывает"]:[]};
+  });
   let c,p;
   if(spinning){c=`<p class="k">Жеребьёвка</p><p>Кто будет показывать?</p>`;p=`<p class="hint">Крутим барабан…</p>`}
   else if(s.ph==="pass"){c=`<p class="k">Передайте телефон</p><p class="big2">${esc(an)}</p>`;p=`<button class="btn pri" data-s="show">Я ${esc(an)}: показать слово</button><p class="hint">Остальные, не подглядывайте!</p>`}
@@ -373,7 +546,10 @@ function status(){
   if(mode!=="net")t="Режим «один телефон на всех»";
   else if(netOK===null)t="Подключаемся к общему столу…";
   else if(!netOK)t="Игра по ссылке на разных телефонах здесь недоступна: можно играть с одного телефона.";
-  else t=(room.connected()?"На связи":"Подключаемся…")+" · за столом: "+players().length;
+  else{
+    t=(room.connected()?"На связи":"Подключаемся…")+" · за столом: "+players().length;
+    if(room.peers().some(p=>seated(p)&&!sameV(p)))t="У кого-то за столом старая версия игры: пусть все обновят страницу. "+t;
+  }
   $("status").textContent=t;
 }
 function render(){
@@ -400,17 +576,23 @@ function joinNet(){
   if(!n){$("name").focus();return}
   if(!room||!netOK)return;
   store.set("croc.name",n);
-  pres({n,j:Date.now(),rd:null,g:null,q:null});
+  pres({n,f:myFace,k:SIG,j:Date.now(),rd:null,g:null,q:null});
   wantWake=true;wake();render();
 }
 $("name").value=store.get("croc.name");
 $("joinNet").onclick=joinNet;
 $("name").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();joinNet()}});
-$("goSolo").onclick=()=>{const n=$("name").value.trim().slice(0,20);if(n&&!sNames.includes(n))sNames.push(n);mode="setup";render();$("sname").focus()};
+$("facePick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;myFace=+b.dataset.f;store.set("croc.face",String(myFace));render()});
+$("goSolo").onclick=()=>{sAddName($("name").value.trim().slice(0,20),myFace);mode="setup";render();$("sname").focus()};
 $("sadd").onclick=sAdd;
 $("sname").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sAdd()}});
-$("schips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;sNames.splice(+b.dataset.i,1);render()});
-$("sgo").onclick=()=>{if(sNames.length<2)return;mode="solo";S={pl:[...sNames],sc:{},used:[],r:0};wantWake=true;wake();soloRound(null)};
+$("schips").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.c!=null){const i=+b.dataset.c;sFaces[i]=(sFaces[i]+1)%FACES.length}
+  else{const i=+b.dataset.i;sNames.splice(i,1);sFaces.splice(i,1)}
+  render();
+});
+$("sgo").onclick=()=>{if(sNames.length<2)return;mode="solo";S={pl:[...sNames],fc:[...sFaces],sc:{},used:[],r:0};wantWake=true;wake();soloRound(null)};
 $("sback").onclick=()=>{mode="net";render()};
 $("panel").addEventListener("click",e=>{
   const b=e.target.closest("button");
