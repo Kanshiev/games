@@ -1,0 +1,19 @@
+{
+  "id": "/games/kubarem/",
+  "name": "Кубарем",
+  "short_name": "Кубарем",
+  "description": "Кубик бежит и прыгает под жёсткую музыку: 999 уровней, 16 миров, самолёт, свинкоптер, волна, паук и пила",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0d2946",
+  "theme_color": "#0d2946",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
