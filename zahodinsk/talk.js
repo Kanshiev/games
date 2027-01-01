@@ -1,4 +1,6 @@
-// Заходинск: что говорят жители. [он|она] выбирается по жителю.
+// Заходинск: что говорят жители. [он|она] выбирается по жителю. Основной запас лежит в words.js и вливается в конце.
+import * as W from './words.js';
+export { DOW, MONTH, WORK, HOBBY, MUSE, LIVE, HOL, HDUO } from './words.js';
 // AT: подошёл к зданию, OUT: вышел из него.
 export const AT = {
   izba: ['Дым из трубы, значит, дома пирог', 'Ноги вытру и зайду', 'Кто опять занял коврик?', 'Родная дверь, родной скрип', 'Окошки светятся, красота', 'Пора домой, носки сушить'],
@@ -101,3 +103,7 @@ export const HELLO_S = ['Ух ты, зелень-то!', 'Всем привет!
 // Чем занят житель на работе и что любит
 export const JOB = { bakery: 'печёт пироги', fish: 'торгует рыбой', shop: 'стоит за прилавком', sled: 'мастерит сани', hotel: 'встречает гостей', factory: 'вяжет варежки', lab: 'изучает сияние', rocket: 'готовит сани к полёту' };
 export const gender = (s, a) => { const f = a < 0 ? a === -2 || a === -4 : a % 2 === 0; return s.replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, m, w) => f ? w : m); };
+// Вливаем words.js: списки дополняются, разделы складываются по ключам
+const pour = (a, b) => { if (Array.isArray(b)) a.push(...b); else for (const k in b) a[k] ? pour(a[k], b[k]) : a[k] = b[k]; };
+for (const [k, v] of Object.entries({ AT, OUT, ANY, TIME, SNOWING, NEED, GOOD, KID, BIG, OWN, DUO, NEW, HELLO, DEER, DEER_TAP })) if (W[k]) pour(v, W[k]);
+HELLO_S.push(...W.HELLO.filter(x => !COLD.test(x)));

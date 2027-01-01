@@ -2,9 +2,10 @@
 const Q = new URLSearchParams(location.search);
 const LIVE = 'https://krokodil-fdb47-default-rtdb.europe-west1.firebasedatabase.app/zah';
 export const BASE = location.hostname === 'localhost' ? 'http://localhost:' + (Q.get('db') || 9000) + '/zah' : LIVE;
-let off = 0; export const now = () => Date.now() + off;
+const DAY = location.hostname === 'localhost' && Q.get('day');          // для проверки праздников: ?day=2027-06-25T20:00
+let off = DAY ? Date.parse(DAY + (DAY.length > 10 ? '' : 'T12:00')) - Date.now() : 0; export const now = () => Date.now() + off;
 // Часы сверяем по сайту, чтобы перевод времени на телефоне не дарил монет
-export async function sync() { try { const t0 = Date.now(), r = await fetch('manifest.webmanifest?t=' + t0, { method: 'HEAD', cache: 'no-store' }), d = Date.parse(r.headers.get('date')); if (d) { const o = d + 500 - (t0 + Date.now()) / 2; off = Math.abs(o) > 3000 ? o : 0; } } catch (e) { } }
+export async function sync() { if (DAY) return; try { const t0 = Date.now(), r = await fetch('manifest.webmanifest?t=' + t0, { method: 'HEAD', cache: 'no-store' }), d = Date.parse(r.headers.get('date')); if (d) { const o = d + 500 - (t0 + Date.now()) / 2; off = Math.abs(o) > 3000 ? o : 0; } } catch (e) { } }
 const fail = c => Object.assign(new Error(c), { code: c });
 async function req(path, o) { let r; try { r = await fetch(BASE + path + '.json', o); } catch (e) { throw fail('net'); } if (r.status === 401 || r.status === 403) throw fail('denied'); if (!r.ok) throw fail('net'); return r.json(); }
 export const get = p => req(p, { cache: 'no-store' });

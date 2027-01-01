@@ -1,5 +1,6 @@
 // Заходинск: правила игры. Здесь нет ни картинок, ни сети, только счёт:
 // сколько стоит, сколько приносит и что случилось, пока в игру не заходили.
+import { holidayAt, holYear, INC, GIFT } from './holidays.js';
 export const HOUR = 3600e3, DAY = 864e5, TZ = 2 * HOUR;
 export const dayOf = t => Math.floor((t + TZ) / DAY);
 
@@ -81,6 +82,7 @@ export function newCity(name, now) {
   };
 }
 
+export const album = s => Object.keys(s.al || {}).length;             // сколько праздничных сувениров собрано
 // Сводка города на момент t
 export function stats(s, t) {
   let cap = 0, heat = 4, need = 0, cozy = 4, gift = 0; const jobs = [];
@@ -96,8 +98,8 @@ export function stats(s, t) {
   jobs.sort((a, b) => b[0] - a[0]);
   let hands = housed, places = 0, sum = 0;
   for (const [p, n] of jobs) { const w = Math.min(hands, n); hands -= w; places += n; sum += w * p; }
-  const income = Math.round((3 * housed + sum) * (.4 + .8 * mood / 100));
-  return { cap, housed, heat, need, cozy, want, warm, mood, places, busy: housed - hands, income, gift: Math.round(Math.max(100, income) * (1 + gift / 100)) };
+  const hol = holidayAt(t), income = Math.round((3 * housed + sum) * (.4 + .8 * mood / 100) * INC(hol));
+  return { cap, housed, heat, need, cozy, want, warm, mood, places, busy: housed - hands, income, hol, gift: Math.round(Math.max(100, income) * (1 + gift / 100 + .02 * album(s)) * GIFT(hol)) };
 }
 
 // Прожить время от s.t до now: каждый час доход, по расписанию поезд с переселенцем, гости в момент приезда.
@@ -107,7 +109,7 @@ export function live(s, guests, now) {
   const list = guests.slice().sort((a, b) => a.t - b.t);
   let gi = 0, h = Math.floor(s.t / HOUR) + 1; const last = Math.floor(now / HOUR);
   let st = null, key = '';
-  const S = t => { let p = 0; for (const b of s.b) if (b.d > t) p++; const k = s.pop + '/' + p; if (k !== key) { st = stats(s, t); key = k; } return st; };
+  const S = t => { let p = 0; for (const b of s.b) if (b.d > t) p++; const q = holidayAt(t), k = s.pop + '/' + p + (q ? q.id : ''); if (k !== key) { st = stats(s, t); key = k; } return st; };
   const arrive = (g, t) => {
     const gift = S(t).gift; s.money += gift; s.earned += gift; s.pop++; s.gt++; rep.gifts += gift; rep.guests.push({ ...g, gift });
     s.res.push({ n: g.n, a: g.a, t: g.t, g: 1 }); trim(s);
@@ -141,7 +143,8 @@ export const cleanName = v => {
   return !n || /(ху[йеиюяё]|пизд|[её]б[аеёиоуы]|бля[дт]|муда|муди|пид[ао]р|гандон|говн|жоп|сук[аи]$|залуп|дроч|шлюх|гитлер|fuck|shit|cunt|dick|nigg|porn|perkele|vittu|paska|huora|saatana)/.test(low) ? '' : n;
 };
 const HOB = ['печёт пироги', 'обожает лыжи', 'ловит сияние', 'рисует метели', 'играет на гармошке', 'собирает морошку', 'лепит снеговиков', 'вяжет шарфы', 'считает звёзды', 'катается на санках', 'сочиняет стихи про оленей', 'чинит всё подряд', 'знает все тропинки', 'пьёт чай вёдрами', 'коллекционирует пуговицы', 'бегает по утрам', 'спорит с радио', 'кормит снегирей', 'фотографирует сугробы', 'поёт в бане'];
-export const jobFor = a => a === -1 ? 'рыбак и старожил' : a === -2 ? 'почта и новости' : a === -3 ? 'электрик' : a === -4 ? 'главная по снеговикам' : HOB[Math.abs(Math.floor(a / 11)) % HOB.length];
+export const jobFor = a => a === -1 ? 'рыбак и старожил' : a === -2 ? 'почта и новости' : a === -3 ? 'электрик' : a === -4 ? 'главная по снеговикам' : HOB[hobbyOf(a)];
+export const hobbyOf = a => Math.abs(Math.floor(a / 11)) % HOB.length;
 
 // Кто где живёт и работает. Дома заполняются по порядку, на работу идут туда, где платят больше, как и в счёте доходов
 export function places(s, t) {
@@ -151,7 +154,7 @@ export function places(s, t) {
   for (const b of on.filter(b => B[b.k].j).sort((a, c) => B[c.k].p - B[a.k].p)) { const n = Math.round(B[b.k].j * m(b)); work[b.i] = { from: Math.min(w, hands), to: Math.min(w + n, hands), n }; w += n; }
   return { home, work };
 }
-export const moodMul = st => .4 + .8 * st.mood / 100;
+export const moodMul = st => (.4 + .8 * st.mood / 100) * INC(st.hol);
 
 // Участки: квартал bx,by занимает клетки 3*bx+1..3*bx+2; улицы там, где координата делится на 3
 export const isLot = (s, x, y) => x > 0 && y > 0 && x % 3 && y % 3 && s.bl.includes(Math.floor(x / 3) + ',' + Math.floor(y / 3));
@@ -186,6 +189,7 @@ export function act(s, a, now) {
     case 'daily': { const d = dayOf(now); if (s.daily >= d) return 'max'; s.daily = d; const g = dailyGift(s, now); s.money += g; s.earned += g; return ''; }
     case 'parcel': { const d = dayOf(now); if (s.pd !== d) { s.pd = d; s.pc = 0; } if (s.pc >= PARCELS_A_DAY) return 'max'; s.pc++; const g = parcelGift(s, now); s.money += g; s.earned += g; return ''; }
     case 'pet': { const d = dayOf(now); if (s.pet === d) return 'max'; s.pet = d; const g = petGift(s, now); s.money += g; s.earned += g; return ''; }
+    case 'feast': { const h = holidayAt(now); if (!h) return 'place'; const y = holYear(h.id, now); s.al = s.al || {}; if (s.al[h.id] === y) return 'max'; const g = feastGift(s, now); s.al[h.id] = y; s.money += g; s.earned += g; return ''; }
     case 'shared': s.shared = 1; return '';
     case 'name': { const n = cleanName(a.n); if (!n) return 'place'; s.name = n; return ''; }
     case 'rename': { const r = s.res.find(r => r.t === a.at && r.a === a.a); const n = cleanName(a.n); if (!r || !n) return 'place'; r.n = n; return ''; }
@@ -193,5 +197,7 @@ export function act(s, a, now) {
   return 'place';
 }
 export const dailyGift = (s, now) => Math.max(100, 2 * stats(s, now).income);
+export const feastGift = (s, now) => { const h = holidayAt(now), i = stats(s, now).income; return h && h.big ? Math.max(500, 5 * i) : Math.max(200, 2 * i); };
+export const feastDone = (s, now) => { const h = holidayAt(now); return !h || (s.al || {})[h.id] === holYear(h.id, now); };
 export const petGift = (s, now) => Math.max(20, Math.round(stats(s, now).income / 3));
 export const parcelGift = (s, now) => Math.max(8, Math.round(stats(s, now).income / 12));
