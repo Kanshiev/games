@@ -1,13 +1,15 @@
-// Заходинск: звуки и музыка собираются прямо в браузере, голоса жителей лежат в папке voice.
+// Заходинск: звуки собираются прямо в браузере, музыка в music.js, голоса жителей будут лежать в папке voice.
+import { jukebox } from './music.js';
+const MV = .42;
 let ac = null, out, mus, wind, rev, on = { s: 1, v: 1, m: 1 }, started = 0, cur = null;
 export const VOICE = new Set([]);                          // реплики, для которых есть запись
-export const set = o => { on = { ...on, ...o }; if (!ac) return; mus.gain.setTargetAtTime(on.m ? .5 : 0, ac.currentTime, .3); wind.gain.setTargetAtTime(on.s ? .05 : 0, ac.currentTime, .3); if (!on.v && cur) { try { cur.pause && cur.pause(); } catch (e) { } } };
+export const set = o => { on = { ...on, ...o }; if (!ac) return; mus.gain.setTargetAtTime(on.m ? MV : 0, ac.currentTime, .3); if (box) box.play(!!on.m); wind.gain.setTargetAtTime(on.s ? .05 : 0, ac.currentTime, .3); if (!on.v && cur) { try { cur.pause && cur.pause(); } catch (e) { } } };
 export const opts = () => on;
 export function start() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); out = ac.createDynamicsCompressor(); out.connect(ac.destination);
   rev = ac.createConvolver(); const n = ac.sampleRate * 2.2 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .22; rev.connect(rg); rg.connect(out);
-  mus = ac.createGain(); mus.gain.value = on.m ? .5 : 0; mus.connect(out); mus.connect(rev); wind = ac.createGain(); wind.gain.value = on.s ? .05 : 0; wind.connect(out);
+  mus = ac.createGain(); mus.gain.value = on.m ? MV : 0; mus.connect(out); const mr = ac.createGain(); mr.gain.value = .3; mus.connect(mr); mr.connect(rev); wind = ac.createGain(); wind.gain.value = on.s ? .05 : 0; wind.connect(out);
   const wn = ac.createBufferSource(); wn.buffer = noiseBuf(4); wn.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .8; const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = .09; lg.gain.value = 190; lfo.connect(lg); lg.connect(f.frequency); lfo.start(); wn.connect(f); f.connect(wind); wn.start(); started = 1; tune();
 }
 document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
@@ -24,15 +26,14 @@ const FX = {
   chug() { for (let i = 0; i < 12; i++) hiss(i * .24 + i * i * .004, .13, .07 * (1 - i / 20), 700, .9); }, steam() { hiss(0, 1.1, .08, 3200, .5, 'highpass'); }, moo() { tone(190, 0, .5, .12, 'sawtooth', 130); },
 };
 export const fx = k => { if (ac && on.s && FX[k]) try { FX[k](); } catch (e) { } };
-// Кантеле: щипок струны (Карплус-Стронг), мелодия каждый раз складывается заново
-const pl = {}; function pluck(f, v, at) { const k = Math.round(f); if (!pl[k]) { const sr = ac.sampleRate, N = Math.round(sr / f), L = sr * 2.6 | 0, b = ac.createBuffer(1, L, sr), d = b.getChannelData(0), r = new Float32Array(N); for (let i = 0; i < N; i++) r[i] = Math.random() * 2 - 1; for (let j = 0; j < 2; j++) for (let i = 0; i < N; i++) r[i] = (r[i] + r[(i + 1) % N]) / 2; for (let i = 0, p = 0; i < L; i++) { const q = (p + 1) % N; d[i] = r[p] * Math.pow(1 - i / L, 1.3); r[p] = (r[p] + r[q]) * .4985; p = q; } pl[k] = b; } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = pl[k]; g.gain.value = v; s.connect(g); g.connect(mus); s.start(at); }
-const SC = [0, 2, 3, 5, 7, 10, 12, 14, 15, 17, 19, 22], base = 146.83; let pos = 5, bar = 0;
-function tune() { const beat = .46, T = ac.currentTime + .15; if (on.m && ac.state === 'running') { const root = [0, 0, 5, 3, 0, 7, 5, 0][bar % 8], rest = bar % 16 > 12; pluck(base / 2 * 2 ** (root / 12), .5, T); pluck(base / 2 * 2 ** ((root + 7) / 12), .3, T + beat * 2); if (!rest) for (let i = 0; i < 8; i++) { if (Math.random() < (i % 2 ? .38 : .72)) { pos = Math.max(1, Math.min(11, pos + [-2, -1, -1, 0, 1, 1, 2][Math.random() * 7 | 0])); pluck(base * 2 ** (SC[pos] / 12), .26 + Math.random() * .12, T + i * beat / 1 * .5 + Math.random() * .012); if (i === 0 && Math.random() < .5) pluck(base * 2 ** (SC[Math.max(0, pos - 2)] / 12), .16, T); } } bar++; } setTimeout(tune, beat * 4000); }
+// Музыку играет оркестр из music.js
+let box = null, hear = null; export const onTrack = f => { hear = f; }; export const nextTrack = () => { if (box) box.next(); }; export const track = () => box && on.m ? box.name() : '';
+function tune() { box = jukebox(ac, mus, n => hear && hear(n)); box.play(!!on.m); }
 // Голос: запись, а если её нет, забавное бормотание в ритме текста
 const PIT = { t: 105, m: 260, l: 150, n: 400, g: 220 };
 export function say(id, text, who = 'g') {
   if (!on.v || !ac) return; try { cur && cur.pause && cur.pause(); } catch (e) { } cur = null;
-  if (VOICE.has(id)) { const a = new Audio('voice/' + id + '.mp3'); a.volume = .95; cur = a; mus.gain.setTargetAtTime(on.m ? .16 : 0, ac.currentTime, .15); a.onended = a.onpause = () => mus.gain.setTargetAtTime(on.m ? .5 : 0, ac.currentTime, .6); a.play().catch(() => { }); return; }
+  if (VOICE.has(id)) { const a = new Audio('voice/' + id + '.mp3'); a.volume = .95; cur = a; mus.gain.setTargetAtTime(on.m ? MV * .35 : 0, ac.currentTime, .15); a.onended = a.onpause = () => mus.gain.setTargetAtTime(on.m ? MV : 0, ac.currentTime, .6); a.play().catch(() => { }); return; }
   const p = PIT[who] || 220, w = (text || '').slice(0, 64); let t = 0, stop = 0; for (const c of w) { if (/[аеёиоуыэюя]/i.test(c)) { if (!stop) tone(p * (1 + (c.charCodeAt(0) % 9) / 22), t, .085, .07, who === 'n' ? 'triangle' : 'sawtooth', p * (1 + (c.charCodeAt(0) % 7) / 20), vox()); t += .085; } else t += /[.,!?]/.test(c) ? .16 : .016; }
 }
 let vx = null; const vox = () => { if (vx) return vx; vx = ac.createBiquadFilter(); vx.type = 'bandpass'; vx.frequency.value = 850; vx.Q.value = .9; vx.connect(out); vx.connect(rev); return vx; };

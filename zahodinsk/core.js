@@ -130,7 +130,7 @@ export function live(s, guests, now) {
 // В списке помним первых трёх и последних 240 человек, остальные просто входят в общее число
 const trim = s => { if (s.res.length > 260) s.res.splice(4, s.res.length - 244); };
 
-const NM = ['Кузя', 'Тихон', 'Яша', 'Прохор', 'Ерофей', 'Макар', 'Захар', 'Гриша', 'Микко', 'Юкка', 'Пекка', 'Олави', 'Сеня', 'Федя', 'Мирон', 'Илмари', 'Суло', 'Боря'];
+const NM = ['Фома', 'Тихон', 'Яша', 'Прохор', 'Ерофей', 'Макар', 'Захар', 'Гриша', 'Микко', 'Юкка', 'Пекка', 'Олави', 'Сеня', 'Федя', 'Мирон', 'Илмари', 'Суло', 'Боря'];
 const NF = ['Фрося', 'Глаша', 'Варя', 'Зина', 'Дуня', 'Уля', 'Стеша', 'Айно', 'Лемпи', 'Хельми', 'Тююне', 'Тося', 'Луша', 'Клава', 'Боня', 'Мирья', 'Тася', 'Райя'];
 const N2 = ['Сугроб', 'Валенок', 'Пряник', 'Самовар', 'Крендель', 'Баранка', 'Сосулька', 'Морошка', 'Черника', 'Тулуп', 'Варежка', 'Калитка', 'Ватрушка', 'Ёжик', 'Бублик', 'Снегирь', 'Лосось', 'Ряпушка', 'Брусника', 'Кисель', 'Шарфик', 'Пончик', 'Коврижка', 'Окунь'];
 // Чётный номер внешности женский, нечётный мужской: имя и лицо подходят друг другу
@@ -140,8 +140,18 @@ export const cleanName = v => {
   const low = n.toLowerCase().replace(/ё/g, 'е').replace(/[ \-]/g, '');
   return !n || /(ху[йеиюяё]|пизд|[её]б[аеёиоуы]|бля[дт]|муда|муди|пид[ао]р|гандон|говн|жоп|сук[аи]$|залуп|дроч|шлюх|гитлер|fuck|shit|cunt|dick|nigg|porn|perkele|vittu|paska|huora|saatana)/.test(low) ? '' : n;
 };
-const JOBS = ['пекарь', 'лыжник', 'рыбак', 'почтальон', 'звездочёт', 'мастер саней', 'вязальщик варежек', 'фонарщик', 'трубочист', 'садовод-оптимист', 'лепит снеговиков', 'сторож сугробов', 'музыкант', 'повар', 'учёный', 'ловец сияния', 'банщик', 'водит оленя', 'художник', 'изобретатель'];
-export const jobFor = a => a === -1 ? 'рыбак и старожил' : a === -2 ? 'почта и новости' : a === -3 ? 'электрик' : a === -4 ? 'главная по снеговикам' : JOBS[Math.abs(Math.floor(a / 11)) % JOBS.length];
+const HOB = ['печёт пироги', 'обожает лыжи', 'ловит сияние', 'рисует метели', 'играет на гармошке', 'собирает морошку', 'лепит снеговиков', 'вяжет шарфы', 'считает звёзды', 'катается на санках', 'сочиняет стихи про оленей', 'чинит всё подряд', 'знает все тропинки', 'пьёт чай вёдрами', 'коллекционирует пуговицы', 'бегает по утрам', 'спорит с радио', 'кормит снегирей', 'фотографирует сугробы', 'поёт в бане'];
+export const jobFor = a => a === -1 ? 'рыбак и старожил' : a === -2 ? 'почта и новости' : a === -3 ? 'электрик' : a === -4 ? 'главная по снеговикам' : HOB[Math.abs(Math.floor(a / 11)) % HOB.length];
+
+// Кто где живёт и работает. Дома заполняются по порядку, на работу идут туда, где платят больше, как и в счёте доходов
+export function places(s, t) {
+  const on = s.b.filter(b => b.d <= t || b.u), m = b => UP_MUL[(b.d > t ? b.l - 1 : b.l) - 1], home = {}, work = {}; let i = 0;
+  for (const b of on) if (B[b.k].cap) { const n = Math.round(B[b.k].cap * m(b)); home[b.i] = { from: Math.min(i, s.pop), to: Math.min(i + n, s.pop), n }; i += n; }
+  const hands = Math.min(s.pop, i); let w = 0;
+  for (const b of on.filter(b => B[b.k].j).sort((a, c) => B[c.k].p - B[a.k].p)) { const n = Math.round(B[b.k].j * m(b)); work[b.i] = { from: Math.min(w, hands), to: Math.min(w + n, hands), n }; w += n; }
+  return { home, work };
+}
+export const moodMul = st => .4 + .8 * st.mood / 100;
 
 // Участки: квартал bx,by занимает клетки 3*bx+1..3*bx+2; улицы там, где координата делится на 3
 export const isLot = (s, x, y) => x > 0 && y > 0 && x % 3 && y % 3 && s.bl.includes(Math.floor(x / 3) + ',' + Math.floor(y / 3));
@@ -175,6 +185,7 @@ export function act(s, a, now) {
       if (QUESTS[s.q] && QUESTS[s.q].who === 'n' && !s.res.some(r => r.a === -4)) { s.res.splice(3, 0, { n: 'Ника', a: -4, t: now }); s.pop++; s.top = Math.max(s.top, s.pop); } return ''; }
     case 'daily': { const d = dayOf(now); if (s.daily >= d) return 'max'; s.daily = d; const g = dailyGift(s, now); s.money += g; s.earned += g; return ''; }
     case 'parcel': { const d = dayOf(now); if (s.pd !== d) { s.pd = d; s.pc = 0; } if (s.pc >= PARCELS_A_DAY) return 'max'; s.pc++; const g = parcelGift(s, now); s.money += g; s.earned += g; return ''; }
+    case 'pet': { const d = dayOf(now); if (s.pet === d) return 'max'; s.pet = d; const g = petGift(s, now); s.money += g; s.earned += g; return ''; }
     case 'shared': s.shared = 1; return '';
     case 'name': { const n = cleanName(a.n); if (!n) return 'place'; s.name = n; return ''; }
     case 'rename': { const r = s.res.find(r => r.t === a.at && r.a === a.a); const n = cleanName(a.n); if (!r || !n) return 'place'; r.n = n; return ''; }
@@ -182,4 +193,5 @@ export function act(s, a, now) {
   return 'place';
 }
 export const dailyGift = (s, now) => Math.max(100, 2 * stats(s, now).income);
+export const petGift = (s, now) => Math.max(20, Math.round(stats(s, now).income / 3));
 export const parcelGift = (s, now) => Math.max(8, Math.round(stats(s, now).income / 12));
