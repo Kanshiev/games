@@ -1,0 +1,64 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": true,
+        "peers": {
+          "$peer": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['p']) && newData.child('p').isString() && newData.child('p').val().length < 4000"
+          }
+        }
+      }
+    },
+    "zah": {
+      "c": {
+        "$c": {
+          ".read": true,
+          "s": {
+            ".write": "newData.exists() && newData.child('rev').val() === (data.exists() ? data.child('rev').val() + 1 : 1) && newData.parent().parent().parent().child('p').child($c).child(newData.parent().parent().parent().child('k').child($c).val()).child('rev').val() === newData.child('rev').val()",
+            ".validate": "newData.hasChildren(['rev', 't', 'j'])",
+            "rev": { ".validate": "newData.isNumber()" },
+            "t": { ".validate": "newData.isNumber() && newData.val() < now + 600000" },
+            "j": { ".validate": "newData.isString() && newData.val().length < 60000" },
+            "abs": { ".validate": "newData.isString() && newData.val().length < 60000" },
+            "$other": { ".validate": false }
+          },
+          "g": {
+            "$g": {
+              ".write": "(!data.exists() && newData.exists() && root.child('zah').child('c').child($c).child('s').exists() && newData.parent().parent().parent().parent().child('v').child($c).child(newData.child('v').val()).child('g').val() === $g && newData.parent().parent().parent().parent().child('v').child($c).child(newData.child('v').val()).child('t').val() === now) || (data.exists() && !newData.exists() && root.child('zah').child('c').child($c).child('s').child('abs').val().contains('|' + $g + '|'))",
+              ".validate": "$g.length === 16 && newData.hasChildren(['n', 'a', 't', 'v'])",
+              "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length < 20" },
+              "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000" },
+              "t": { ".validate": "newData.val() === now" },
+              "v": { ".validate": "newData.isString() && newData.val().length === 20" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      },
+      "k": {
+        "$c": {
+          ".write": "!data.exists() && newData.isString() && newData.val().length === 24 && newData.parent().parent().child('c').child($c).child('s').exists()"
+        }
+      },
+      "p": {
+        "$c": {
+          "$k": {
+            ".read": "root.child('zah').child('k').child($c).val() === $k",
+            ".write": "newData.exists() && newData.parent().parent().parent().child('k').child($c).val() === $k",
+            ".validate": "newData.hasChildren(['rev']) && newData.child('rev').isNumber()"
+          }
+        }
+      },
+      "v": {
+        "$c": {
+          "$d": {
+            ".write": "newData.exists() && (!data.exists() || data.child('d').val() < newData.child('d').val())",
+            ".validate": "$d.length === 20 && newData.hasChildren(['d', 't', 'g']) && newData.child('t').val() === now && newData.child('d').val() === (now + 7200000 - (now + 7200000) % 86400000) / 86400000 && newData.child('g').isString() && newData.child('g').val().length === 16 && newData.parent().parent().parent().child('c').child($c).child('g').child(newData.child('g').val()).child('v').val() === $d"
+          }
+        }
+      }
+    }
+  }
+}
