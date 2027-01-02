@@ -86,7 +86,7 @@ function syncWorld() {                                       // земля и л
     for (let x = A.X0 + 1; x < A.X1 - 1; x++) for (let y = A.Y0 + 1; y < A.Y1 - 1; y++) {
       if (bare(x, y)) continue; const n = A.hash(x, y, 1) < .55 ? 2 : 1;
       for (let i = 0; i < n; i++) { const X = x + .15 + A.hash(x, y, 10 + i) * .7, Y = y + .15 + A.hash(x, y, 20 + i) * .7; if (A.inLake(X - .3, Y - .3) || A.inLake(X + .4, Y + .2) || A.hash(x, y, 30 + i) < .1 || shy(X, Y, A.hash(x, y, 50 + i))) continue; const r = A.hash(x, y, 40 + i); trees.push({ k: X + Y, x: wx(X, Y), y: wy(X, Y), s: A.tree(r < .9 ? r * 5.5 | 0 : 5, sea) }); }
-    }
+    } folk.retrail();
   } crowd();
 }
 /* ---- жители на улицах ---- */

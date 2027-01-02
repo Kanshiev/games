@@ -96,13 +96,16 @@ export function makePeople(E) {
   }
 
   /* ---------- рыбалка, лыжня, прогулка в лес: изредка и понемногу ---------- */
+  const trackOf = m => { const p = E.trail().pts; return m.trip.back ? p.slice().reverse() : p; };
+  // Город вырос, лыжня сдвинулась: кто в лесу, выходит на новую
+  function retrail() { for (const m of men) if (m.trip && m.trip.k === 'trail' && m.trip.on && m.path) { const p = trackOf(m); let best = 0, bd = 1e9; p.forEach(([x, y], i) => { const q = Math.hypot(x - m.x, y - m.y); if (q < bd) { bd = q; best = i; } }); m.path = p.slice(Math.min(best + 1, p.length - 1)).map(q => [q[0], q[1]]); } }
   function outing(kind, from) {
     const h = hel(E.now()).h, away = men.filter(m => m.trip), go = men.filter(m => !m.trip && !(m.in > 0) && !m.path && !m.route && !m.act && !m.q && m.a !== -2 && !(m.pet > 0)); if (!from && (h < 7 || h > 21) || !go.length || away.length >= Math.min(4, Math.max(1, men.length / 4))) return;
     const fish = away.filter(m => m.trip.k === 'fish'); let k = kind || (Math.random() < .3 ? 'fish' : 'trail'); const big = go.filter(m => !m.kid); if (k === 'fish' && (fish.length > 1 || !big.length)) k = 'trail'; const m = any(k === 'fish' ? big : go); m.stop = null;
     if (k === 'trail') {
-      const tr = E.trail(), back = Math.random() < .5, a = back ? tr.b : tr.a, z = back ? tr.a : tr.b, pts = back ? tr.pts.slice().reverse() : tr.pts; m.trip = { k, on: false }; m.ski = win();
-      const off = q => { q.trip.on = true; q.run = q.ski ? rnd(1.25, 1.6) : rnd(.5, .65); if (!q.ski) q.prop = { k: 'basket', t: 999 }; walk(q, from ? pts.slice(Math.floor(pts.length * from)) : pts.slice(1), e => { e.trip = null; e.ski = false; e.run = 0; if (e.prop) e.prop.t = 12; street(e, z[0], z[1]); }); };
-      if (from) { const p = pts[Math.floor(pts.length * from)]; m.x = p[0]; m.y = p[1]; off(m); } else goNode(m, a[0], a[1], off);
+      m.trip = { k, on: false, back: Math.random() < .5 }; m.ski = win(); const ends = q => { const tr = E.trail(); return q.trip.back ? [tr.b, tr.a] : [tr.a, tr.b]; };
+      const off = q => { const [s] = ends(q); if (!from && (q.i !== s[0] || q.j !== s[1])) return goNode(q, s[0], s[1], off); q.trip.on = true; q.run = q.ski ? rnd(1.25, 1.6) : rnd(.5, .65); if (!q.ski) q.prop = { k: 'basket', t: 999 }; walk(q, trackOf(q).slice(from ? 0 : 1), e => { const [, z] = ends(e); e.trip = null; e.ski = false; e.run = 0; if (e.prop) e.prop.t = 12; street(e, z[0], z[1]); }); if (from) q.path.splice(0, Math.floor(q.path.length * from)); };
+      if (from) { off(m); [m.x, m.y] = m.path[0]; } else { const [s] = ends(m); goNode(m, s[0], s[1], off); }
     } else {
       const ice = win(), spots = ice ? G.HOLES : [...G.SEATS, G.BOAT.spot], free = spots.map((_, i) => i).filter(i => !fish.some(q => q.trip.s === i) && !(ice && G.toivoPlan(E.now()).spot === i)), s = any(free), bo = !ice && s === 2; m.trip = { k, s, on: false };
       const P = [...G.SHORE, ...(bo ? [G.SEATS[0], G.BOAT.dock] : [spots[s]])], home = q => walk(q, [...P].reverse().slice(1).concat([[.5, 3.5]]), e => { e.trip = null; e.prop = { k: 'catch', t: 25 }; street(e, 0, 1); });
@@ -165,7 +168,7 @@ export function makePeople(E) {
   function arrive(r, me) { if (men.length > 60) return null; const m = add(r, [2, 0]); Object.assign(m, { x: rnd(5.3, 5.7), y: -1.2, w: 0, tag: 14 }); walk(m, [[6.5, .5]], q => street(q, 2, 0)); const s = pick(win() ? T.HELLO : T.HELLO_S, m.a); if (me) say(m, s, 5); else word(m, s, 4); named.delete(key(r)); return m; }
   function cheer(x, y) { const m = men.find(m => !(m.in > 0) && !m.hid && !m.trip && Math.hypot(m.x - x, m.y - y) < 6); if (!m) return; face(m, x, y); if (!m.path) { m.w = Math.max(m.w, 3); m.m = false; m.pose = 3; } word(m, pick(T.NEW, m.a)); }
   return {
-    men: () => men, deer, toivo, boss: () => boss, bunnies: () => bunnies, treat, errand, outing, step, crowd, arrive, cheer, nodes, named, key, phrase, pick, settle, find: r => r.a === -1 ? toivo : men.find(m => m.r.a === r.a && m.r.t === r.t), dancing: () => party > 0, inside: i => men.filter(m => m.in > 0 && m.inb === i).map(m => m.r.n), reset() { men = []; warmed = false; toivo.at = ''; },
+    men: () => men, deer, toivo, boss: () => boss, bunnies: () => bunnies, treat, errand, outing, retrail, step, crowd, arrive, cheer, nodes, named, key, phrase, pick, settle, find: r => r.a === -1 ? toivo : men.find(m => m.r.a === r.a && m.r.t === r.t), dancing: () => party > 0, inside: i => men.filter(m => m.in > 0 && m.inb === i).map(m => m.r.n), reset() { men = []; warmed = false; toivo.at = ''; },
     party(t) { party = t; if (!E.rate()) return; const H = holidayAt(E.now()); men.filter(m => !(m.in > 0) && !m.trip && seen(m)).slice(0, 3).forEach((m, i) => { m.b = null; m.q = { t: .3 + i * 3.6, s: pick(H ? T.HOL[H.id] : T.GOOD, m.a) }; }); quiet = 12; },
   };
 }
