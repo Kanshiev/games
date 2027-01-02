@@ -45,12 +45,13 @@ export const GRID = 6;                       // кварталов по стор
 export const PARCELS_A_DAY = 30;
 
 export const QUESTS = [
-  { id: 't_hello', who: 't', r: 150, t: 'О, новый мэр! Ну, здравствуй. Нас тут трое, изба одна, а мороз шутить не умеет. Поставь-ка ещё избу.', goal: 'Построить избу', ok: s => count(s, 'izba') >= 2, pick: 'izba' },
+  { id: 't_hello', who: 't', r: 150, t: 'О, новый мэр! Ну, здравствуй. Моя изба у озера, а Марта с Лёвой в одной ютятся. Поставь-ка ещё избу, людям место нужно.', goal: 'Построить избу', ok: s => count(s, 'izba') >= 2, pick: 'izba' },
   { id: 'l_work', who: 'l', r: 150, t: 'Мэр, работы нет. Сижу, лёд ковыряю. Давайте откроем пекарню, я хоть погреюсь.', goal: 'Открыть пекарню', ok: s => count(s, 'bakery') >= 1, pick: 'bakery' },
   { id: 'm_cold', who: 'm', r: 200, t: 'Мэр, я уже третьи варежки надела, а почта всё равно звенит от холода. Нам нужна котельная!', goal: 'Построить котельную', ok: s => count(s, 'kotel') >= 1, pick: 'kotel' },
   { id: 'm_invite', who: 'm', r: 200, t: 'Позовите гостей! Кто к нам зайдёт, тот у нас и останется. Пирог я уже поставила.', goal: 'Отправить кому-нибудь ссылку на город', ok: s => s.shared || s.gt > 0, pick: '@share' },
   { id: 'l_light', who: 'l', r: 120, t: 'Вечером такая темень, что я вчера поздоровался со снеговиком. Поставьте фонарь.', goal: 'Поставить 2 фонаря', ok: s => count(s, 'lamp') >= 2, pick: 'lamp' },
-  { id: 't_sauna', who: 't', r: 250, t: 'Баньку бы, мэр. Без бани это не город, а так... остановка.', goal: 'Построить баню', ok: s => count(s, 'sauna') >= 1, pick: 'sauna' },
+  { id: 't_yard', who: 't', r: 150, t: 'Заходи ко мне во двор, мэр, это у озера. Поколем дров, и в городе станет теплее. Заодно кроликов покажу.', goal: 'Поколоть дров у деда Тойво', ok: s => s.wn > 0, pick: '@yard' },
+  { id: 't_sauna', who: 't', r: 250, t: 'Моя банька на двоих, а нас уже вон сколько. Городу своя баня нужна, мэр. Без бани это не город, а так... остановка.', goal: 'Построить баню', ok: s => count(s, 'sauna') >= 1, pick: 'sauna' },
   { id: 'n_snowman', who: 'n', r: 150, t: 'Мэр, смотрите, у снеговика нет друга! Давайте построим второго?', goal: 'Слепить 2 снеговиков', ok: s => count(s, 'snowman') >= 2, pick: 'snowman' },
   { id: 'l_forest', who: 'l', r: 400, t: 'Места мало, леса много. Расчистим участок? Только белок предупредите.', goal: 'Расчистить новый квартал', ok: s => s.bl.length > 4, pick: '@land' },
   { id: 'n_rink', who: 'n', r: 500, t: 'Здравствуйте! Я Ника, я главная по снеговикам. А можно нам каток? Ну пожа-а-алуйста!', goal: 'Построить каток', ok: s => count(s, 'rink') >= 1, pick: 'rink' },
@@ -75,41 +76,58 @@ export const levelOf = pop => { let l = 0; for (let i = 0; i < LEVELS.length; i+
 
 export function newCity(name, now) {
   return {
-    v: 1, name, t: now, born: now, money: 500, pop: 3, top: 3, gt: 0, earned: 0, st: 1, q: 0, daily: 0, pd: 0, pc: 0, shared: 0, n: 2,
+    v: 2, name, t: now, born: now, money: 500, pop: 3, top: 3, gt: 0, earned: 0, st: 1, q: 0, daily: 0, pd: 0, pc: 0, shared: 0, n: 2,
     bl: ['0,0', '1,0', '0,1', '1,1'],
-    b: [{ i: 1, k: 'izba', x: 2, y: 1, l: 1, d: 0 }],
+    b: [{ i: 1, k: 'izba', x: 2, y: 1, l: 1, d: 0, v: 0 }],
     res: [{ n: 'Дед Тойво', a: -1, t: now }, { n: 'Марта', a: -2, t: now }, { n: 'Лёва', a: -3, t: now }],
   };
 }
 
+// Три вида у каждой постройки. С какого начинать, у всех по-разному, чтобы и маленький город был пёстрым, дальше по кругу
+const FIRST = { duplex: 1, panel: 2, tower: 1, bakery: 2, fish: 1, shop: 2, sled: 1, hotel: 1, lab: 1, kotel: 1, wind: 1, plant: 2, snowman: 1, sauna: 2, rink: 1, school: 2, cinema: 1 };
+export const lookOf = b => (b.v === undefined ? b.i : b.v) % 3;
+export const nextLook = (s, k) => { const n = [0, 0, 0], f = FIRST[k] || 0; for (const b of s.b) if (b.k === k && b.v !== undefined) n[lookOf(b)]++; return [f, (f + 1) % 3, (f + 2) % 3].sort((a, b) => n[a] - n[b])[0]; };
+// Город из прошлой версии: раздаём постройкам виды и не сбиваем очередь просьб, в неё вставилась новая
+function renew(s) { if (s.v >= 2) return; const at = QUESTS.findIndex(q => q.id === 't_yard'); for (const b of s.b) if (b.v === undefined) b.v = nextLook(s, b.k); if (s.q > at) s.q++; s.v = 2; }
+
+/* ---------- двор деда Тойво: дрова греют город, сытые кролики добавляют уюта, баня бодрит ---------- */
+export const WOOD_MAX = 3 * DAY, BATH_H = 6, BATH_UP = 1.1;
+export const woodLeft = (s, t) => Math.max(0, (s.wood || 0) - t), woodHeat = need => Math.max(6, Math.round(need * .2)), woodRows = (s, t) => Math.ceil(woodLeft(s, t) / DAY);
+export const fed = (s, t) => t < (s.rab || 0) + DAY, rabbitCozy = want => Math.max(5, Math.round(want * .08)), rabbits = s => Math.min(9, 2 + Math.floor((s.rn || 0) / 2));
+export const bathLeft = (s, t) => Math.max(0, (s.bath || 0) - t);
+export const woodCost = (s, now) => { const st = stats(s, now); return Math.max(40, Math.round(st.income / INC(st.hol) / (st.bath ? BATH_UP : 1) / 10) * 5); };   // полчаса обычного дохода
 export const album = s => Object.keys(s.al || {}).length;             // сколько праздничных сувениров собрано
+export const FISH_PAY = 12;                                            // столько в час сдаёт в казну дед Тойво
 // Сводка города на момент t
 export function stats(s, t) {
-  let cap = 0, heat = 4, need = 0, cozy = 4, gift = 0; const jobs = [];
+  // Дед Тойво живёт в своей избе и рыбачит сам по себе: место и работа у него всегда есть
+  let cap = 1, heat = 4, need = 0, cozy = 4, gift = 0; const jobs = [];
   for (const b of s.b) {
     if (b.d > t && !b.u) continue;                                  // ещё строится; при улучшении дом работает как раньше
     const d = B[b.k], m = UP_MUL[(b.d > t ? b.l - 1 : b.l) - 1];
     cap += (d.cap || 0) * m; heat += (d.w || 0) * m; need += (d.h || 0) * m; cozy += (d.c || 0) * m; gift += (d.g || 0) * (1 + (b.l - 1) * .5);
     if (d.j) jobs.push([d.p, Math.round(d.j * m)]);
   }
-  cap = Math.round(cap); heat = Math.round(heat); need = Math.round(need); cozy = Math.round(cozy);
-  const housed = Math.min(s.pop, cap), warm = need ? Math.min(1, heat / need) : 1, want = Math.max(6, s.pop);
+  cap = Math.round(cap); need = Math.round(need); const want = Math.max(6, s.pop), wood = woodLeft(s, t) ? woodHeat(need) : 0, rab = fed(s, t) ? rabbitCozy(want) : 0, bath = bathLeft(s, t) > 0;
+  heat = Math.round(heat) + wood; cozy = Math.round(cozy) + rab;
+  const housed = Math.min(s.pop, cap), warm = need ? Math.min(1, heat / need) : 1;
   const mood = Math.round((35 + 65 * Math.min(1, cozy / want)) * (.5 + .5 * warm));
   jobs.sort((a, b) => b[0] - a[0]);
-  let hands = housed, places = 0, sum = 0;
+  let hands = housed - 1, places = 1, sum = FISH_PAY;
   for (const [p, n] of jobs) { const w = Math.min(hands, n); hands -= w; places += n; sum += w * p; }
-  const hol = holidayAt(t), income = Math.round((3 * housed + sum) * (.4 + .8 * mood / 100) * INC(hol));
-  return { cap, housed, heat, need, cozy, want, warm, mood, places, busy: housed - hands, income, hol, gift: Math.round(Math.max(100, income) * (1 + gift / 100 + .02 * album(s)) * GIFT(hol)) };
+  const hol = holidayAt(t), income = Math.round((3 * housed + sum) * (.4 + .8 * mood / 100) * INC(hol) * (bath ? BATH_UP : 1));
+  return { cap, housed, heat, need, cozy, want, warm, mood, places, busy: housed - hands, income, hol, wood, rab, bath, gift: Math.round(Math.max(100, income) * (1 + gift / 100 + .02 * album(s)) * GIFT(hol)) };
 }
 
 // Прожить время от s.t до now: каждый час доход, по расписанию поезд с переселенцем, гости в момент приезда.
 // Меняет s, возвращает отчёт. Гости g: [{id,n,a,t}] только те, кого ещё не посчитали.
 export function live(s, guests, now) {
+  renew(s);
   const rep = { hours: 0, coins: 0, gifts: 0, guests: [], settlers: 0, from: s.t, lv: levelOf(s.top) };
   const list = guests.slice().sort((a, b) => a.t - b.t);
   let gi = 0, h = Math.floor(s.t / HOUR) + 1; const last = Math.floor(now / HOUR);
   let st = null, key = '';
-  const S = t => { let p = 0; for (const b of s.b) if (b.d > t) p++; const q = holidayAt(t), k = s.pop + '/' + p + (q ? q.id : ''); if (k !== key) { st = stats(s, t); key = k; } return st; };
+  const S = t => { let p = 0; for (const b of s.b) if (b.d > t) p++; const q = holidayAt(t), k = s.pop + '/' + p + (q ? q.id : '') + (s.wood > t ? 'w' : '') + (fed(s, t) ? 'r' : '') + (s.bath > t ? 'b' : ''); if (k !== key) { st = stats(s, t); key = k; } return st; };
   const arrive = (g, t) => {
     const gift = S(t).gift; s.money += gift; s.earned += gift; s.pop++; s.gt++; rep.gifts += gift; rep.guests.push({ ...g, gift });
     s.res.push({ n: g.n, a: g.a, t: g.t, g: 1 }); trim(s);
@@ -148,13 +166,13 @@ export const hobbyOf = a => Math.abs(Math.floor(a / 11)) % HOB.length;
 
 // Кто где живёт и работает. Дома заполняются по порядку, на работу идут туда, где платят больше, как и в счёте доходов
 export function places(s, t) {
-  const on = s.b.filter(b => b.d <= t || b.u), m = b => UP_MUL[(b.d > t ? b.l - 1 : b.l) - 1], home = {}, work = {}; let i = 0;
+  const on = s.b.filter(b => b.d <= t || b.u), m = b => UP_MUL[(b.d > t ? b.l - 1 : b.l) - 1], home = {}, work = {}; let i = 1;                 // номер 0 это дед Тойво, у него всё своё
   for (const b of on) if (B[b.k].cap) { const n = Math.round(B[b.k].cap * m(b)); home[b.i] = { from: Math.min(i, s.pop), to: Math.min(i + n, s.pop), n }; i += n; }
-  const hands = Math.min(s.pop, i); let w = 0;
+  const hands = Math.min(s.pop, i); let w = 1;
   for (const b of on.filter(b => B[b.k].j).sort((a, c) => B[c.k].p - B[a.k].p)) { const n = Math.round(B[b.k].j * m(b)); work[b.i] = { from: Math.min(w, hands), to: Math.min(w + n, hands), n }; w += n; }
   return { home, work };
 }
-export const moodMul = st => (.4 + .8 * st.mood / 100) * INC(st.hol);
+export const moodMul = st => (.4 + .8 * st.mood / 100) * INC(st.hol) * (st.bath ? BATH_UP : 1);
 
 // Участки: квартал bx,by занимает клетки 3*bx+1..3*bx+2; улицы там, где координата делится на 3
 export const isLot = (s, x, y) => x > 0 && y > 0 && x % 3 && y % 3 && s.bl.includes(Math.floor(x / 3) + ',' + Math.floor(y / 3));
@@ -174,13 +192,14 @@ export function act(s, a, now) {
     case 'build': {
       const d = B[a.k]; if (!d || lv < d.lv) return 'level'; if (d.max && count(s, a.k) >= d.max) return 'max';
       if (!canPlace(s, a.k, a.x, a.y)) return 'place'; const e = pay(costOf(s, a.k)); if (e) return e;
-      s.b.push({ i: s.n++, k: a.k, x: a.x, y: a.y, l: 1, d: now + d.sec * 1000 }); return '';
+      s.b.push({ i: s.n++, k: a.k, x: a.x, y: a.y, l: 1, d: now + d.sec * 1000, v: nextLook(s, a.k) }); return '';
     }
     case 'up': {
       const b = s.b.find(b => b.i === a.i); if (!b || b.l >= 3 || b.d > now) return 'place'; if (lv < upLevel(b)) return 'level';
       const e = pay(upCost(b)); if (e) return e; b.l++; b.u = 1; b.d = now + B[b.k].sec * 1500; return '';
     }
     case 'move': { const b = s.b.find(b => b.i === a.i); if (!b || !canPlace(s, b.k, a.x, a.y, b)) return 'place'; b.x = a.x; b.y = a.y; return ''; }
+    case 'look': { const b = s.b.find(b => b.i === a.i); if (!b) return 'place'; b.v = (a.v | 0) % 3; return ''; }
     case 'sell': { const k = s.b.findIndex(b => b.i === a.i); if (k < 0) return 'place'; const b = s.b[k]; s.b.splice(k, 1); s.money += Math.round(costOf(s, b.k) / 2); return ''; }
     case 'land': { if (!canClear(s, a.x, a.y)) return 'place'; const e = pay(landCost(s)); if (e) return e; s.bl.push(a.x + ',' + a.y); return ''; }
     case 'station': { if (s.st >= 5) return 'max'; if (lv < s.st) return 'level'; const e = pay(ST_COST[s.st]); if (e) return e; s.st++; return ''; }
@@ -189,6 +208,10 @@ export function act(s, a, now) {
     case 'daily': { const d = dayOf(now); if (s.daily >= d) return 'max'; s.daily = d; const g = dailyGift(s, now); s.money += g; s.earned += g; return ''; }
     case 'parcel': { const d = dayOf(now); if (s.pd !== d) { s.pd = d; s.pc = 0; } if (s.pc >= PARCELS_A_DAY) return 'max'; s.pc++; const g = parcelGift(s, now); s.money += g; s.earned += g; return ''; }
     case 'pet': { const d = dayOf(now); if (s.pet === d) return 'max'; s.pet = d; const g = petGift(s, now); s.money += g; s.earned += g; return ''; }
+    case 'wood': { if (woodLeft(s, now) > WOOD_MAX - DAY) return 'max'; const e = pay(woodCost(s, now)); if (e) return e; s.wood = now + woodLeft(s, now) + DAY; s.wn = (s.wn || 0) + 1; return ''; }
+    case 'rabbit': { if (dayOf(s.rab || 0) >= dayOf(now)) return 'max'; s.rab = now; s.rn = (s.rn || 0) + 1; return ''; }
+    case 'bath': { if (bathLeft(s, now)) return 'max'; if (woodLeft(s, now) < BATH_H * HOUR) return 'wood'; s.wood -= BATH_H * HOUR; s.bath = now + BATH_H * HOUR; return ''; }
+    case 'spot': { const d = dayOf(now); if (s.sp === d) return 'max'; s.sp = d; const g = petGift(s, now); s.money += g; s.earned += g; return ''; }
     case 'feast': { const h = holidayAt(now); if (!h) return 'place'; const y = holYear(h.id, now); s.al = s.al || {}; if (s.al[h.id] === y) return 'max'; const g = feastGift(s, now); s.al[h.id] = y; s.money += g; s.earned += g; return ''; }
     case 'shared': s.shared = 1; return '';
     case 'name': { const n = cleanName(a.n); if (!n) return 'place'; s.name = n; return ''; }

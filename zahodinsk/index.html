@@ -125,6 +125,14 @@ button.man{width:100%;text-align:left}.man u{text-decoration:none;font-size:13px
 .note{color:var(--mut);font-size:13.5px;margin:8px 0 14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .stack{display:grid;gap:10px}
+/* три вида постройки на выбор */
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.looks button{height:78px;background:#c9d9ec;border-radius:9px;display:grid;place-items:center;overflow:hidden;padding:4px}
+.looks button[aria-pressed=true]{box-shadow:0 0 0 3px var(--blue)}
+.looks canvas{image-rendering:pixelated;max-width:100%;max-height:70px}
+.seg{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px;margin-top:9px}
+.seg button{background:var(--ice);border-radius:8px;padding:10px 4px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 /* билет на поезд */
 #ticket{position:relative;background:#fff6df;border-radius:10px;padding:15px 16px 16px;box-shadow:0 10px 26px #0b183a73;-webkit-mask:radial-gradient(circle 8px at 0 92px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 92px,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 8px at 0 92px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% 92px,#0000 98%,#000) right/51% 100% no-repeat}
 #ticket .hd{display:flex;justify-content:space-between;gap:10px;border-bottom:2px dashed #d9c48e;padding-bottom:11px;margin-bottom:13px;height:80px;align-items:center}
