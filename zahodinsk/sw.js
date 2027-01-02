@@ -1,6 +1,6 @@
 // Заходинск: работает только внутри папки zahodinsk, соседние игры не трогает.
 // Сначала берём свежее из сети, без сети из сохранённой копии. Город хранится в базе, сюда не попадает.
-const CACHE = 'zahodinsk-v5';
+const CACHE = 'zahodinsk-v6';
 const FILES = ['./', 'game.js', 'core.js', 'art.js', 'sound.js', 'music.js', 'people.js', 'talk.js', 'words.js', 'holidays.js', 'places.js', 'net.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'fonts/handjet-cyrillic-700-normal.woff2', 'fonts/handjet-latin-700-normal.woff2',
   'fonts/golos-text-cyrillic-400-normal.woff2', 'fonts/golos-text-cyrillic-600-normal.woff2', 'fonts/golos-text-latin-400-normal.woff2', 'fonts/golos-text-latin-600-normal.woff2'];

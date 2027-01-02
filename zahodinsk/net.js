@@ -7,7 +7,7 @@ let off = DAY ? Date.parse(DAY + (DAY.length > 10 ? '' : 'T12:00')) - Date.now()
 // Часы сверяем по сайту, чтобы перевод времени на телефоне не дарил монет
 export async function sync() { if (DAY) return; try { const t0 = Date.now(), r = await fetch('manifest.webmanifest?t=' + t0, { method: 'HEAD', cache: 'no-store' }), d = Date.parse(r.headers.get('date')); if (d) { const o = d + 500 - (t0 + Date.now()) / 2; off = Math.abs(o) > 3000 ? o : 0; } } catch (e) { } }
 const fail = c => Object.assign(new Error(c), { code: c });
-async function req(path, o) { let r; try { r = await fetch(BASE + path + '.json', o); } catch (e) { throw fail('net'); } if (r.status === 401 || r.status === 403) throw fail('denied'); if (!r.ok) throw fail('net'); return r.json(); }
+async function req(path, o) { let r; const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); try { r = await fetch(BASE + path + '.json', { ...o, signal: c.signal }); } catch (e) { throw fail('net'); } finally { clearTimeout(t); } if (r.status === 401 || r.status === 403) throw fail('denied'); if (!r.ok) throw fail('net'); return r.json(); }
 export const get = p => req(p, { cache: 'no-store' });
 export const patch = (o, keep) => req('', { method: 'PATCH', body: JSON.stringify(o), keepalive: !!keep });
 export const TS = { '.sv': 'timestamp' };

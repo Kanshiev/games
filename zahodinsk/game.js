@@ -19,11 +19,16 @@ const params = new URLSearchParams(location.search);
 const WHO = { t: [-1, 'Дед Тойво'], m: [-2, 'Марта с почты'], l: [-3, 'Электрик Лёва'], n: [-4, 'Ника'] };
 
 /* ================= город: база, гости, ход мэра ================= */
-const city = { id: null, key: null, rev: 0, base: null, cur: null, raw: {}, abs: new Set(), seen: new Set(), pend: [], online: false, mode: 'intro' };
+const city = { id: null, key: null, rev: 0, base: null, cur: null, raw: {}, abs: new Set(), seen: new Set(), pend: [], sent: [], online: false, mode: 'intro' };
 const clone = o => JSON.parse(JSON.stringify(o));
 const absOf = s => new Set(String(s || '').split('|').filter(Boolean));
 const fresh = () => Object.entries(city.raw).filter(([id, g]) => g && g.t && !city.abs.has(id) && !city.seen.has(id)).map(([id, g]) => ({ id, n: K.cleanName(g.n) || K.nameFor(g.a | 0), a: g.a | 0, t: g.t })).sort((a, b) => a.t - b.t).slice(0, 2000);
-const saveLocal = () => { if (city.key && city.base) LS.set('c.' + city.id, { rev: city.rev, s: city.base, pend: city.pend, abs: [...city.abs] }); };
+const saveLocal = () => { if (city.key && city.base) LS.set('c.' + city.id, { rev: city.rev, s: city.base, pend: city.pend, sent: city.sent, abs: [...city.abs] }); };
+// Каждый ход и каждая запись пронумерованы, последние номера записей лежат в самом городе (ws). По ним видно, какие ходы уже в базе:
+// ответ мог потеряться или прийти позже эха, и без номеров вокзал или дрова оплатились бы дважды.
+const done = ids => { city.pend = city.pend.filter(a => !ids.includes(a.id)); };
+function settle() { const ws = city.base.ws || [], k = city.sent.filter(x => ws.includes(x.w)).pop(); if (k) done(k.ids); city.own = !!k && ws[ws.length - 1] === k.w; city.sent = []; }
+const wrote = (t, sent) => { const ws = t && t.s ? JSON.parse(t.s.j).ws || [] : []; return (sent || []).some(x => ws.includes(x.w)); };   // это моя запись лежит в базе?
 function rebuild(upTo) {                                     // заново прожить время от последней записи до сейчас
   city.cur = clone(city.base); city.seen = new Set(); let rep = null; const T = now();
   if (upTo && upTo > city.cur.t) { const f = fresh().filter(g => g.t <= upTo); f.forEach(g => city.seen.add(g.id)); K.live(city.cur, f, Math.min(upTo, T)); }
@@ -32,30 +37,38 @@ function rebuild(upTo) {                                     // заново п�
 }
 function adopt(tree) {                                       // пришло состояние из базы
   if (!tree || !tree.s) return false; const s = tree.s; city.raw = tree.g || {};
-  if (s.rev !== city.rev || !city.base) { try { city.base = JSON.parse(s.j); } catch (e) { return false; } city.rev = s.rev; city.abs = absOf(s.abs); const had = city.cur; rebuild(); if (had) syncWorld(); saveLocal(); }
+  if (s.rev !== city.rev || !city.base) { try { city.base = JSON.parse(s.j); } catch (e) { return false; } city.rev = s.rev; city.abs = absOf(s.abs); settle(); const had = city.cur; rebuild(); if (had) syncWorld(); saveLocal(); }
   return true;
 }
-let busy = false, timer = 0;
+let busy = false, timer = 0, late = null;
 const commitSoon = (ms = 700) => { clearTimeout(timer); timer = setTimeout(commit, ms); };
 async function commit() {
   if (!city.key || busy || !city.cur) return; busy = true;
-  const snap = clone(city.cur), n = city.pend.length, rev = city.rev + 1, abs = Object.keys(city.raw).filter(id => city.abs.has(id) || city.seen.has(id));
+  const snap = clone(city.cur), w = N.rid(8), ids = city.pend.map(a => a.id), rev = city.rev + 1, abs = Object.keys(city.raw).filter(id => city.abs.has(id) || city.seen.has(id));
+  snap.ws = [...(snap.ws || []), w].slice(-8);
   const up = { [`c/${city.id}/s`]: { rev, t: Math.floor(snap.t), j: JSON.stringify(snap), abs: abs.length ? '|' + abs.join('|') + '|' : '' }, [`p/${city.id}/${city.key}`]: { rev } };
   if (!city.rev) up[`k/${city.id}`] = city.key;
+  city.sent.push({ w, ids }); saveLocal();
   try {
-    await N.patch(up); city.base = snap; city.rev = rev; city.abs = new Set(abs); city.pend.splice(0, n); city.online = true; mine(city.id, { on: 1, name: snap.name }); saveLocal(); netNote();
+    await N.patch(up); city.base = snap; city.cur.ws = snap.ws; city.rev = rev; city.abs = new Set(abs); done(ids); city.sent = []; city.online = true; mine(city.id, { on: 1, name: snap.name }); saveLocal(); netNote();
     if (abs.length) { const d = {}; abs.slice(0, 400).forEach(id => d[`c/${city.id}/g/${id}`] = null); N.patch(d).then(() => abs.slice(0, 400).forEach(id => delete city.raw[id])).catch(() => { }); }
     if (!stop) live();
   } catch (e) {
-    if (e.code === 'denied' && city.rev) { try { const t = await N.get(`/c/${city.id}`); if (t && t.s && t.s.rev !== city.rev) { adopt(t); toast(city.lostAct ? 'Второй мэр успел раньше и занял это место. Деньги вернулись в казну.' : 'Второй мэр тоже строит. Я всё совместил.'); commitSoon(300); } } catch (x) { } }
-    else if (!city.rev) { city.base = snap; city.pend.splice(0, n); city.online = false; saveLocal(); netNote(); setTimeout(() => commitSoon(0), 90000); }
+    if (e.code === 'denied' && city.rev) { try { const t = await N.get(`/c/${city.id}`); if (t && t.s && t.s.rev !== city.rev) { adopt(t); if (!city.own) toast(city.lostAct ? 'Второй мэр успел раньше и занял это место. Деньги вернулись в казну.' : 'Второй мэр тоже строит. Я всё совместил.'); commitSoon(300); } } catch (x) { } }
+    else if (!city.rev) {
+      let t = null; if (e.code === 'denied') try { t = await N.get(`/c/${city.id}`); } catch (x) { }
+      const ours = wrote(t, city.sent); delete snap.ws; city.base = snap; done(ids); if (ours) { city.rev = t.s.rev; city.raw = t.g || {}; city.sent = []; }
+      city.online = ours; saveLocal(); netNote(); setTimeout(() => commitSoon(0), ours ? 300 : e.code === 'denied' ? 90000 : 15000);
+    }
     else { saveLocal(); netNote(1); setTimeout(() => commitSoon(0), 15000); }
   }
-  busy = false; if (city.pend.length && city.online) commitSoon(400);
+  busy = false; if (late) { const t = late; late = null; heard(t); }
+  if (city.pend.length && city.online) commitSoon(400);
 }
 let stop = null;
-function live() { stop = N.listen(`/c/${city.id}`, t => { if (!t || !t.s) return; if (t.s.rev > city.rev) adopt(t); else city.raw = t.g || {}; netNote(); }); }
-function act(a) { a.now = now(); const r = K.act(city.cur, a, a.now); if (!r) { city.pend.push(a); saveLocal(); commitSoon(a.t === 'parcel' ? 4000 : 700); hud(); } return r; }
+function heard(t) { if (!t || !t.s) return; if (busy) { late = t; return; } if (t.s.rev > city.rev) adopt(t); else city.raw = t.g || {}; netNote(); }   // пока летит своя запись, эхо ждёт
+function live() { stop = N.listen(`/c/${city.id}`, heard); }
+function act(a) { a.now = now(); a.id = N.rid(8); const r = K.act(city.cur, a, a.now); if (!r) { city.pend.push(a); saveLocal(); commitSoon(a.t === 'parcel' ? 4000 : 700); hud(); } return r; }
 function mine(id, o) { const m = LS.get('my', []), c = m.find(x => x.id === id); c ? Object.assign(c, o) : m.push({ id, ...o }); LS.set('my', m); }
 const link = (id = city.id) => location.origin + location.pathname + '?c=' + id + (params.get('db') ? '&db=' + params.get('db') : '');
 function netNote(off) {
@@ -438,7 +451,7 @@ function startGuest() {
 /* ---- начало ---- */
 function intro(f) { f.innerHTML = `<div id="hello"><h1>Заходинск</h1><div class="box"><p>${city.lost ? 'Такого города не нашлось. Зато можно основать свой!' : 'Город, который растёт, когда в него заходят. Казна пополняется каждый час, а каждый гость по ссылке остаётся жить.'}</p><label class="note" style="margin:0" for="nn">Как назовём город?</label><input class="f" id="nn" maxlength="18" value="Заходинск"><button class="btn w" data-do="found">Основать город</button></div></div>`; }
 function found() {
-  const n = K.cleanName($('nn').value); if (!n) { toast('Придумайте другое название, буквами', 'no'); return S.fx('no'); } S.start(); S.fx('up'); city.id = N.rid(7); city.key = N.rid(24); city.rev = 0; city.base = K.newCity(n, now()); city.cur = clone(city.base); city.raw = {}; city.pend = []; city.seen = new Set(); city.abs = new Set(); folk.reset(); LS.set('news', NEWS); mine(city.id, { key: city.key, name: n }); history.replaceState(null, '', link()); startMayor(); commit(); setTimeout(() => callTrain(), 2500);
+  const n = K.cleanName($('nn').value); if (!n) { toast('Придумайте другое название, буквами', 'no'); return S.fx('no'); } S.start(); S.fx('up'); city.id = N.rid(7); city.key = N.rid(24); city.rev = 0; city.base = K.newCity(n, now()); city.cur = clone(city.base); city.raw = {}; city.pend = []; city.sent = []; city.seen = new Set(); city.abs = new Set(); folk.reset(); LS.set('news', NEWS); mine(city.id, { key: city.key, name: n }); history.replaceState(null, '', link()); startMayor(); commit(); setTimeout(() => callTrain(), 2500);
 }
 function startMayor() { city.mode = 'mayor'; footKey = ''; $('ui').classList.remove('intro'); showUI(true); syncWorld(); cam = { x: wx(3.4, 3.4), y: wy(3.4, 3.4) + 18 }; clampCam(); netNote(); hud(); }
 // Первый заход в день праздника: дед Тойво рассказывает, что отмечаем
@@ -462,7 +475,7 @@ async function boot() {
   await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); dark = darkness();
   if (id) {
     city.id = id; let t = null, err = null; try { t = await N.get(`/c/${id}`); } catch (e) { err = e; } if (me) {
-      city.key = me.key; const L = LS.get('c.' + id, null); if (t && t.s) { city.raw = t.g || {}; city.base = JSON.parse(t.s.j); city.rev = t.s.rev; city.abs = absOf(t.s.abs); city.online = true; if (L && L.pend) city.pend = L.pend; } else if (L) { city.base = L.s; city.rev = L.rev; city.pend = L.pend || []; city.abs = new Set(L.abs || []); }
+      city.key = me.key; const L = LS.get('c.' + id, null); if (t && t.s) { const first = L && !L.rev && wrote(t, L.sent); city.raw = t.g || {}; city.base = first ? L.s : JSON.parse(t.s.j); city.rev = t.s.rev; city.abs = absOf(t.s.abs); city.online = true; if (first) commitSoon(300); if (L && L.pend) { city.pend = L.pend; city.sent = first ? [] : L.sent || []; settle(); } } else if (L) { city.base = L.s; city.rev = L.rev; city.pend = L.pend || []; city.sent = L.sent || []; city.abs = new Set(L.abs || []); }
       if (city.base) { const seen = LS.get('seen.' + id, 0), rep = rebuild(seen); startMayor(); if (city.online) live(); if (!city.rev || city.pend.length) commitSoon(300); if (err) netNote(1); if (rep.up) setTimeout(() => toast('Город вырос: ' + K.LEVELS[rep.up].n, 'good'), 1500); away(rep, now() - (seen || city.base.t)); if (!$('modal').innerHTML) setTimeout(() => { if (!$('modal').innerHTML && !mode) hello(); }, 1800); requestAnimationFrame(loop); return; }
     } else if (t && t.s) { adopt(t); showUI(true); syncWorld(); startGuest(); hud(); requestAnimationFrame(loop); return; } city.lost = !err; city.id = null;
   }
